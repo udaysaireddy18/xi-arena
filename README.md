@@ -1,0 +1,83 @@
+# XI ARENA
+
+**Pick Your Squad. Build Your XI. Rule The Arena.**
+
+A fully interactive IPL Dream Playing XI creator built with React 19, TypeScript, Vite 7, Tailwind CSS 4, React Three Fiber, GSAP, Framer Motion, Recharts and Lucide React.
+
+The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. No real-player photographs or official logos are bundled: list avatars are labelled initials, reveal portraits are clearly-labelled stylized placeholder artwork, and team marks are text monograms.
+
+---
+
+## Run locally
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # typecheck + production bundle
+npm run typecheck
+npm run preview  # preview the production bundle
+```
+
+---
+
+## File placement by phase
+
+| Phase | Feature | Files |
+| --- | --- | --- |
+| 1 | Foundation & design system | `index.html`, `vite.config.ts`, `tsconfig.*.json`, `package.json`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `src/types.ts`, `src/vite-env.d.ts` |
+| 2 | Data layer & state | `src/data/ipl2025.json`, `src/data/index.ts`, `src/state/ArenaContext.tsx`, `src/lib/{storage,validation,analysis,share,poster,utils}.ts` |
+| 3 | Franchise selection & squad explorer | `src/pages/TeamSelection.tsx`, `src/pages/SquadExplorer.tsx`, `src/components/{ui,Navigation,PlayerCard,PlayerProfileModal,ComparisonDashboard}.tsx` |
+| 4 | Playing XI builder | `src/pages/PlayingXIBuilder.tsx` |
+| 5 | Tactical builder | `src/pages/TacticalBuilder.tsx` |
+| 6 | Team analysis | `src/pages/TeamAnalyzer.tsx`, `src/lib/analysis.ts` |
+| 7–8 | 3D stadium & cinematic reveal | `src/three/StadiumElements.tsx`, `src/three/StadiumScene.tsx`, `src/pages/StadiumReveal.tsx`, `src/lib/portrait.ts`, `src/components/PortraitCanvas.tsx` |
+| 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
+| 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
+| 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, auction simulator, saved teams, data management) |
+
+`src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
+
+---
+
+## Selection rules enforced
+
+- Exactly **11** players
+- Maximum **4** overseas players
+- At least **1** wicketkeeper
+- At least **3** bowlers and **3** batters (wicketkeepers count as batters)
+- At least **1** all-rounder
+- Captain and vice-captain must be distinct players from the selected XI
+- No duplicates, instant remove/replace, undo and reset
+- Withdrawn players cannot be selected
+
+---
+
+## Data sources
+
+- Wikipedia — 2025 IPL franchise season squad tables (membership, nationality, batting/bowling styles, salary, overseas/withdrawn/replacement notes)
+- ESPNcricinfo — IPL 2025 series squads, archived via Wayback Machine (playing roles and pace/spin classification)
+- Wikipedia — 2025 Indian Premier League, Statistics and awards (top-five runs and wickets)
+
+Retrieved 2026-11-29. See the **Data integrity** panel on the franchise page or the **Data management** tab in the Lab for source links and the full disclaimer.
+
+To add a future season, replace `src/data/ipl2025.json` with a file following the same schema and update the import in `src/data/index.ts`. Never add players, photos or statistics without a verified source and season label.
+
+---
+
+## Accessibility & fallbacks
+
+- Keyboard: `Esc` closes modals; buttons and inputs are focusable with visible focus states.
+- Motion: `prefers-reduced-motion` disables animations and forces the 2D reveal fallback.
+- WebGL: the reveal detects WebGL support and falls back to an accessible 2D stadium with the same sequence, animated stylized portraits, player names and fireworks.
+- Loading state: shown while the 3D reveal chunk loads.
+- Empty states: shown when no franchise, no XI, no search results or no saved teams exist.
+- Error state: stage-level error boundary plus toast notifications for rule violations and invalid share links.
+
+---
+
+## Verification performed
+
+- `npm run typecheck` — clean
+- `npm run build` — production bundle succeeds (3D and chart chunks split via `manualChunks`)
+- Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
+- Tailwind v4 important-modifier syntax verified in the generated CSS
