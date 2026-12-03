@@ -1,25 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowRightLeft, Database, Gavel, Save, Search, Trash2, Users } from 'lucide-react'
+import { ArrowRightLeft, Database, Gavel, Save, Trash2, Users } from 'lucide-react'
 import { DATASET, FRANCHISES, getPlayer, getPlayers } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { analyseXI } from '../lib/analysis'
-import { countRoles, MAX_OVERSEAS } from '../lib/validation'
 import { shareUrl } from '../lib/share'
 import { compactNumber, cx, formatSalary } from '../lib/utils'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Player } from '../types'
 import { Breadcrumb } from '../components/Navigation'
-import { EmptyState, Kicker, Meter, SectionHeader, StatTile } from '../components/ui'
+import { AuctionRoom } from '../components/AuctionRoom'
+import { EmptyState, Kicker, SectionHeader } from '../components/ui'
 
 type Tab = 'clash' | 'auction' | 'saved' | 'data'
-const PURSE = 120
-
-function priceOf(salary: string | null): number | null {
-  if (!salary) return null
-  const n = Number(salary.replace(/[^\d.]/g, '')) || 0
-  return salary.includes('Cr') ? n : n / 100
-}
 
 export function AdvancedLab() {
   const { team, selectedPlayers, savedTeams, saveCurrentTeam, loadSavedTeam, deleteSavedTeam, teamName, notify, setStage } = useArena()
@@ -33,7 +25,7 @@ export function AdvancedLab() {
       <div className="glass mb-5 flex flex-wrap gap-2 rounded-2xl p-3">
         {([
           ['clash', 'Dream XI vs Dream XI', <ArrowRightLeft size={13} />],
-          ['auction', 'Auction simulator', <Gavel size={13} />],
+          ['auction', '10-team auction', <Gavel size={13} />],
           ['saved', 'Saved combinations', <Save size={13} />],
           ['data', 'Data management', <Database size={13} />],
         ] as Array<[Tab, string, ReactNode]>).map(([id, label, icon]) => (
@@ -42,7 +34,7 @@ export function AdvancedLab() {
       </div>
 
       {tab === 'clash' && <ClashLab savedTeams={savedTeams} currentPlayers={selectedPlayers} currentName={teamName} onSave={saveCurrentTeam} onBuild={() => setStage('xi')} />}
-      {tab === 'auction' && <AuctionLab notify={notify} />}
+      {tab === 'auction' && <AuctionRoom />}
       {tab === 'saved' && (
         <div className="glass rounded-2xl p-5">
           <Kicker>Locally saved teams</Kicker>
@@ -125,96 +117,6 @@ function ClashLab({ savedTeams, currentPlayers, currentName, onSave, onBuild }: 
           <p className="mono mt-3 text-[9px] text-slate-600">Comparison is descriptive, based on role counts and recorded styles. It is not a match prediction.</p>
         </div>
       )}
-    </div>
-  )
-}
-
-function AuctionLab({ notify }: { notify: ReturnType<typeof useArena>['notify'] }) {
-  const [filterTeam, setFilterTeam] = useState('ALL')
-  const [query, setQuery] = useState('')
-  const [owned, setOwned] = useState<string[]>([])
-  const [captain, setCaptain] = useState<string | null>(null)
-  const pool = useMemo(() => FRANCHISES.flatMap((t) => t.players.map((p) => ({ ...p, teamCode: t.code }))).filter((p) => !p.isWithdrawn && (filterTeam === 'ALL' || p.teamCode === filterTeam) && (!query || p.name.toLowerCase().includes(query.toLowerCase()))), [filterTeam, query])
-  const bought = getPlayers(owned)
-  const spent = bought.reduce((sum, p) => sum + (priceOf(p.salary) ?? 0), 0)
-  const remaining = PURSE - spent
-  const counts = countRoles(bought)
-
-  function buy(p: Player & { teamCode?: string }) {
-    if (owned.includes(p.id)) return
-    if (bought.length >= 11) { notify('Auction squad is full (11 players).', 'error'); return }
-    const price = priceOf(p.salary)
-    if (price === null) { notify(`${p.name} has no published 2025 salary in this dataset and cannot be priced in the auction.`, 'error'); return }
-    if (price > remaining) { notify(`Insufficient purse: ${p.name} costs ₹${price.toFixed(2)} Cr, remaining ₹${remaining.toFixed(2)} Cr.`, 'error'); return }
-    if (p.isOverseas && counts.overseas >= MAX_OVERSEAS) { notify('Maximum four overseas players reached.', 'error'); return }
-    setOwned((prev) => [...prev, p.id])
-  }
-  function sell(id: string) {
-    setOwned((prev) => prev.filter((x) => x !== id))
-    if (captain === id) setCaptain(null)
-  }
-
-  return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="glass rounded-2xl p-5">
-        <div className="flex flex-wrap gap-2">
-          <label className="relative min-w-[200px] flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input className="input pl-9" placeholder="Search the auction pool…" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-          <select className="input max-w-[200px]" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
-            <option value="ALL" className="bg-[#0d121b]">All franchises</option>
-            {FRANCHISES.map((t) => <option key={t.code} value={t.code} className="bg-[#0d121b]">{t.short}</option>)}
-          </select>
-          <button className="btn btn-sm" onClick={() => { setOwned([]); setCaptain(null) }}>Clear auction</button>
-        </div>
-        <div className="mt-4 grid max-h-[620px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-          {pool.map((p) => {
-            const price = priceOf(p.salary)
-            const isOwned = owned.includes(p.id)
-            return (
-              <div key={p.id} className={cx('flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3', isOwned && 'opacity-40')}>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12px] font-semibold text-slate-100">{p.name}</div>
-                  <div className="mono text-[9px] text-slate-500">{p.teamCode} · {p.role} · {p.isOverseas ? 'Overseas' : 'Indian'}</div>
-                </div>
-                <div className="text-right">
-                  <div className="mono text-[11px] text-amber-300">{price === null ? 'Unpriced' : `₹${price.toFixed(2)} Cr`}</div>
-                  <button className="btn btn-sm mt-1" disabled={isOwned || price === null} onClick={() => buy(p)}>{isOwned ? 'Bought' : 'Buy'}</button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-      <div className="space-y-4">
-        <div className="glass rounded-2xl p-5">
-          <Kicker>Virtual purse</Kicker>
-          <div className="display mt-3 text-5xl font-black text-white">₹{remaining.toFixed(2)}<span className="text-slate-600"> Cr</span></div>
-          <div className="mono mt-1 text-[10px] text-slate-500">of ₹{PURSE} Cr · spent ₹{spent.toFixed(2)} Cr</div>
-          <div className="mt-4"><Meter value={(spent / PURSE) * 100} /></div>
-          <div className="mt-5 grid grid-cols-3 gap-2">
-            <StatTile label="Players" value={`${counts.selected}/11`} />
-            <StatTile label="Overseas" value={`${counts.overseas}/4`} />
-            <StatTile label="Keepers" value={counts.wicketkeepers} />
-          </div>
-        </div>
-        <div className="glass rounded-2xl p-5">
-          <Kicker>Your auction squad</Kicker>
-          {bought.length === 0 ? <p className="mt-3 text-[11px] text-slate-500">Buy players from the pool. Prices are the published 2025 salaries.</p> : (
-            <div className="mt-3 space-y-2">
-              {bought.map((p) => (
-                <div key={p.id} className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.02] p-2">
-                  <div className="min-w-0 flex-1 truncate text-[11px] text-slate-200">{p.name}</div>
-                  <button className={cx('btn btn-sm', captain === p.id && 'btn-primary')} onClick={() => setCaptain(captain === p.id ? null : p.id)}>C</button>
-                  <button className="btn btn-danger btn-sm" onClick={() => sell(p.id)}><Trash2 size={11} /></button>
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="mono mt-4 text-[9px] leading-relaxed text-slate-600">Auction uses published 2025 salary figures only. Unpriced players are excluded. This is a single-user draft simulation, not the official IPL auction.</p>
-        </div>
-      </div>
     </div>
   )
 }

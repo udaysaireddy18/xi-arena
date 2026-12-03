@@ -1,0 +1,753 @@
+import { useRef, useState } from 'react'
+import { Gavel, RotateCcw, Shield, Sparkles, Users, Wallet, X, Check } from 'lucide-react'
+import { FRANCHISES } from '../data'
+import { useArena } from '../state/ArenaContext'
+import type { Franchise, Player } from '../types'
+import { cx, hashString } from '../lib/utils'
+import { Avatar, EmptyState, Kicker, Meter, RoleBadge, StatTile } from './ui'
+
+type AuctionPlayer = Player & { teamCode: string }
+
+const PURSE = 120
+const MIN_SQUAD = 11
+const TARGET_SQUAD = 13
+const MAX_SQUAD = 25
+const MAX_OVERSEAS_SQUAD = 8
+const MIN_PRICE = 0.3
+const MAX_TEAMS = 10
+
+interface SquadEntry {
+  player: AuctionPlayer
+  price: number
+}
+
+interface AuctionTeam {
+  code: string
+  name: string
+  short: string
+  colors: Franchise['colors']
+  purse: number
+  squad: SquadEntry[]
+  isUser: boolean
+}
+
+interface Bid {
+  team: string
+  amount: number
+}
+
+interface Lot {
+  player: AuctionPlayer
+  base: number
+  current: number
+  leader: string | null
+  bids: Bid[]
+}
+
+interface LogEntry {
+  key: number
+  player: string
+  team: string | null
+  amount: number
+  status: 'sold' | 'unsold'
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function priceOf(salary: string | null): number | null {
+  if (!salary) return null
+  const n = Number(salary.replace(/[^\d.]/g, '')) || 0
+  return salary.includes('Cr') ? n : n / 100
+}
+
+function money(value: number): string {
+  return `₹${value.toFixed(2)} Cr`
+}
+
+function incrementBid(bid: number): number {
+  if (bid < 1) return 0.05
+  if (bid < 5) return 0.1
+  if (bid < 10) return 0.2
+  return 0.25
+}
+
+function nextBid(bid: number): number {
+  return round2(bid + incrementBid(bid))
+}
+
+function overseasCount(team: AuctionTeam): number {
+  return team.squad.filter((entry) => entry.player.isOverseas).length
+}
+
+function roleCount(team: AuctionTeam, role: string): number {
+  return team.squad.filter((entry) => entry.player.role === role).length
+}
+
+function seededShuffle<T>(items: T[], seed: number): T[] {
+  const copy = [...items]
+  let state = seed >>> 0
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    const temp = copy[i]
+    copy[i] = copy[j]
+    copy[j] = temp
+  }
+  return copy
+}
+
+function makeLot(player: AuctionPlayer): Lot {
+  const base = Math.max(MIN_PRICE, round2(priceOf(player.salary) ?? MIN_PRICE))
+  return { player, base, current: base, leader: null, bids: [] }
+}
+
+/** Highest price an AI franchise is willing to reach for this player. */
+function ceilingFor(team: AuctionTeam, player: AuctionPlayer, base: number): number {
+  if (team.squad.length >= MAX_SQUAD) return 0
+  if (player.isOverseas && overseasCount(team) >= MAX_OVERSEAS_SQUAD) return 0
+
+  const reserve = Math.max(0, TARGET_SQUAD - team.squad.length - 1) * MIN_PRICE
+  const room = team.purse - reserve
+  if (room < base) return 0
+
+  const roleMin = player.role === 'Wicketkeeper' ? 1 : player.role === 'All-rounder' ? 2 : 4
+  const quota = player.role === 'Wicketkeeper' ? 2 : player.role === 'All-rounder' ? 3 : 5
+  const have = roleCount(team, player.role)
+  let need = have < roleMin ? 1.3 : have < quota ? 1.1 : 0.92
+  if (team.squad.length >= TARGET_SQUAD && have >= roleMin) need *= 0.55
+  const overseasNeed = player.isOverseas ? (overseasCount(team) < 4 ? 1.05 : 0.94) : 1
+  const jitter = 1 + ((hashString(`${player.id}:${team.code}`) % 1000) / 1000) * 0.6
+
+  const slotsLeft = Math.max(1, TARGET_SQUAD - team.squad.length)
+  const perSlot = room / slotsLeft
+  const slotCap = Math.max(base * 1.05, perSlot * 1.8)
+  const cap = Math.min(base * 1.6, base + 8, room, slotCap)
+  return Math.max(0, round2(Math.min(base * need * overseasNeed * jitter, cap)))
+}
+
+function pickChallenger(challengers: AuctionTeam[], ceilings: Map<string, number>, player: AuctionPlayer): AuctionTeam {
+  return [...challengers].sort((a, b) => {
+    const gap = (ceilings.get(b.code) ?? 0) - (ceilings.get(a.code) ?? 0)
+    if (Math.abs(gap) > 0.001) return gap
+    return (hashString(a.code + player.id) % 1000) - (hashString(b.code + player.id) % 1000)
+  })[0]
+}
+
+interface RunBidsInput {
+  startBid: number
+  startLeader: string | null
+  teams: AuctionTeam[]
+  player: AuctionPlayer
+  base: number
+  includeUser: boolean
+  initialBids?: Bid[]
+}
+
+function runBids({ startBid, startLeader, teams, player, base, includeUser, initialBids = [] }: RunBidsInput): { current: number; leader: string | null; bids: Bid[] } {
+  let current = startBid
+  let leader = startLeader
+  const bids = [...initialBids]
+  const bidders = teams.filter((team) => includeUser || !team.isUser)
+  const ceilings = new Map(bidders.map((team) => [team.code, ceilingFor(team, player, base)]))
+
+  let guard = 0
+  while (guard < 160) {
+    guard += 1
+    const target = leader ? nextBid(current) : base
+    const challengers = bidders.filter((team) => {
+      if (team.code === leader) return false
+      if ((ceilings.get(team.code) ?? 0) < target) return false
+      if (team.squad.length >= MAX_SQUAD) return false
+      if (player.isOverseas && overseasCount(team) >= MAX_OVERSEAS_SQUAD) return false
+      return true
+    })
+    if (challengers.length === 0) break
+    const challenger = pickChallenger(challengers, ceilings, player)
+    current = target
+    leader = challenger.code
+    bids.push({ team: challenger.code, amount: current })
+  }
+
+  return { current, leader, bids }
+}
+
+export function AuctionRoom() {
+  const { notify, team } = useArena()
+  const [started, setStarted] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [teamCount, setTeamCount] = useState(MAX_TEAMS)
+  const [myTeamCode, setMyTeamCode] = useState(team?.code ?? FRANCHISES[0].code)
+  const [teams, setTeams] = useState<AuctionTeam[]>([])
+  const [pool, setPool] = useState<AuctionPlayer[]>([])
+  const [index, setIndex] = useState(0)
+  const [lot, setLot] = useState<Lot | null>(null)
+  const [log, setLog] = useState<LogEntry[]>([])
+  const logKey = useRef(1)
+
+  const previewUser = FRANCHISES.find((franchise) => franchise.code === myTeamCode) ?? FRANCHISES[0]
+  const previewOthers = FRANCHISES.filter((franchise) => franchise.code !== previewUser.code).slice(0, Math.max(0, teamCount - 1))
+  const previewTeams = [previewUser, ...previewOthers]
+
+  function startAuction() {
+    const user = FRANCHISES.find((franchise) => franchise.code === myTeamCode) ?? FRANCHISES[0]
+    const others = FRANCHISES.filter((franchise) => franchise.code !== user.code).slice(0, teamCount - 1)
+    const selected = [user, ...others]
+    const activePlayers = FRANCHISES
+      .flatMap((franchise) => franchise.players.map((player) => ({ ...player, teamCode: franchise.code })))
+      .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null)
+
+    const seed = (Date.now() % 100000) + 1
+    const stars = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) >= 8)
+    const rest = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) < 8)
+    const orderedPool = [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
+
+    setTeams(selected.map((franchise) => ({
+      code: franchise.code,
+      name: franchise.name,
+      short: franchise.short,
+      colors: franchise.colors,
+      purse: PURSE,
+      squad: [],
+      isUser: franchise.code === user.code,
+    })))
+    setPool(orderedPool)
+    setIndex(0)
+    setLot(makeLot(orderedPool[0]))
+    setLog([])
+    setFinished(false)
+    setStarted(true)
+  }
+
+  function resetAuction() {
+    setStarted(false)
+    setFinished(false)
+    setTeams([])
+    setPool([])
+    setIndex(0)
+    setLot(null)
+    setLog([])
+  }
+
+  function advanceAuction() {
+    const next = index + 1
+    if (next >= pool.length) {
+      setIndex(next)
+      setLot(null)
+      setFinished(true)
+      return
+    }
+    setIndex(next)
+    setLot(makeLot(pool[next]))
+  }
+
+  function finalizeSale(teamCode: string | null, amount: number) {
+    if (!lot) return
+    const buyer = teamCode ? teams.find((candidate) => candidate.code === teamCode) : undefined
+    const entry: LogEntry = {
+      key: logKey.current++,
+      player: lot.player.name,
+      team: teamCode,
+      amount,
+      status: teamCode ? 'sold' : 'unsold',
+    }
+
+    if (teamCode) {
+      setTeams((previous) => previous.map((candidate) => candidate.code === teamCode
+        ? {
+            ...candidate,
+            purse: round2(candidate.purse - amount),
+            squad: [...candidate.squad, { player: lot.player, price: amount }],
+          }
+        : candidate))
+      notify(`${lot.player.name} sold to ${buyer?.short ?? teamCode} for ${money(amount)}.`, 'success')
+    } else {
+      notify(`${lot.player.name} goes unsold.`, 'info')
+    }
+
+    setLog((previous) => [entry, ...previous])
+    advanceAuction()
+  }
+
+  function placeBid() {
+    if (!lot || finished) return
+    const me = teams.find((candidate) => candidate.isUser)
+    if (!me) return
+
+    const amount = lot.leader ? nextBid(lot.current) : lot.base
+    const reserve = Math.max(0, MIN_SQUAD - me.squad.length - 1) * MIN_PRICE
+    if (me.squad.length >= MAX_SQUAD) { notify('Your squad is full (25 players).', 'error'); return }
+    if (lot.player.isOverseas && overseasCount(me) >= MAX_OVERSEAS_SQUAD) { notify('Maximum eight overseas players in a squad.', 'error'); return }
+    if (amount > round2(me.purse - reserve)) {
+      notify(`Insufficient purse. Keep ${money(reserve)} in reserve to complete a legal 11-player squad.`, 'error')
+      return
+    }
+
+    const result = runBids({
+      startBid: amount,
+      startLeader: me.code,
+      teams,
+      player: lot.player,
+      base: lot.base,
+      includeUser: false,
+      initialBids: [...lot.bids, { team: me.code, amount }],
+    })
+
+    if (result.leader === me.code) {
+      finalizeSale(me.code, result.current)
+      return
+    }
+
+    const leader = teams.find((candidate) => candidate.code === result.leader)
+    setLot({ ...lot, current: result.current, leader: result.leader, bids: result.bids })
+    notify(`Outbid — ${leader?.short ?? result.leader} is now at ${money(result.current)}.`, 'info')
+  }
+
+  function passLot() {
+    if (!lot || finished) return
+    if (lot.leader) {
+      finalizeSale(lot.leader, lot.current)
+      return
+    }
+    // Nobody has opened the lot yet: let the AI room bid, then close it.
+    const result = runBids({
+      startBid: lot.base,
+      startLeader: null,
+      teams,
+      player: lot.player,
+      base: lot.base,
+      includeUser: false,
+    })
+    if (result.leader) finalizeSale(result.leader, result.current)
+    else finalizeSale(null, 0)
+  }
+
+  function simulateRest() {
+    if (!lot && finished) return
+    const localTeams = teams.map((candidate) => ({ ...candidate, squad: [...candidate.squad] }))
+    const entries: LogEntry[] = []
+    let cursor = index
+
+    while (cursor < pool.length) {
+      const player = pool[cursor]
+      const base = Math.max(MIN_PRICE, round2(priceOf(player.salary) ?? MIN_PRICE))
+      const result = runBids({ startBid: base, startLeader: null, teams: localTeams, player, base, includeUser: true })
+      if (result.leader) {
+        const winner = localTeams.find((candidate) => candidate.code === result.leader)
+        if (winner) {
+          winner.purse = round2(winner.purse - result.current)
+          winner.squad.push({ player, price: result.current })
+          entries.push({ key: logKey.current++, player: player.name, team: winner.code, amount: result.current, status: 'sold' })
+        }
+      } else {
+        entries.push({ key: logKey.current++, player: player.name, team: null, amount: 0, status: 'unsold' })
+      }
+      cursor += 1
+    }
+
+    setTeams(localTeams)
+    setLog((previous) => [...entries.reverse(), ...previous])
+    setIndex(cursor)
+    setLot(null)
+    setFinished(true)
+    notify('The remaining lots were simulated to completion.', 'success')
+  }
+
+  if (!started) {
+    return (
+      <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="glass rounded-2xl p-6">
+          <Kicker>Auction setup</Kicker>
+          <h3 className="display mt-2 text-2xl font-bold text-white">Create a live IPL auction room</h3>
+          <p className="mt-2 max-w-xl text-[12px] leading-relaxed text-slate-400">
+            Up to all <strong className="text-slate-200">10 IPL franchises</strong> can bid. You control one team; the other franchises bid automatically using their purse, squad needs and role balance.
+          </p>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className="mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Your franchise</span>
+              <select className="input mt-2" value={myTeamCode} onChange={(event) => setMyTeamCode(event.target.value)}>
+                {FRANCHISES.map((franchise) => (
+                  <option key={franchise.code} value={franchise.code} className="bg-[#0d121b]">{franchise.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Teams in auction (max 10)</span>
+              <select className="input mt-2" value={teamCount} onChange={(event) => setTeamCount(Number(event.target.value))}>
+                {Array.from({ length: MAX_TEAMS - 1 }, (_, i) => i + 2).map((count) => (
+                  <option key={count} value={count} className="bg-[#0d121b]">{count} teams</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            <StatTile label="Purse" value={`₹${PURSE} Cr`} />
+            <StatTile label="Squad cap" value={String(MAX_SQUAD)} />
+            <StatTile label="Overseas cap" value={String(MAX_OVERSEAS_SQUAD)} />
+          </div>
+
+          <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
+            <Sparkles size={14} className="mb-2 text-cyan-300" />
+            Base prices use the published 2025 salary in the bundled dataset. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
+          </div>
+
+          <button className="btn btn-primary mt-5" onClick={startAuction}><Gavel size={14} /> Start auction</button>
+        </div>
+
+        <div className="glass rounded-2xl p-6">
+          <Kicker>Room preview · {previewTeams.length} teams</Kicker>
+          <div className="mt-4 space-y-2">
+            {previewTeams.map((franchise) => (
+              <div
+                key={franchise.code}
+                className={cx('flex items-center gap-3 rounded-xl border p-3', franchise.code === previewUser.code ? 'bg-white/[0.04]' : 'border-white/[0.08] bg-white/[0.02]')}
+                style={franchise.code === previewUser.code ? { borderColor: `${franchise.colors.primary}66` } : undefined}
+              >
+                <span className="h-8 w-1.5 rounded-full" style={{ background: franchise.colors.primary }} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12px] font-semibold text-slate-100">{franchise.name}</div>
+                  <div className="mono text-[9px] text-slate-500">{franchise.short} · {franchise.city}</div>
+                </div>
+                {franchise.code === previewUser.code && <span className="chip chip-active">You</span>}
+              </div>
+            ))}
+          </div>
+          <p className="mono mt-4 text-[9px] leading-relaxed text-slate-600">
+            All 10 franchises in the bundled IPL 2025 dataset are eligible. Reduce the room size if you want a faster auction. This is a simulation, not the official IPL auction.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (finished) {
+    return <AuctionResults teams={teams} log={log} onRestart={resetAuction} />
+  }
+
+  const me = teams.find((candidate) => candidate.isUser)
+  const leaderTeam = lot?.leader ? teams.find((candidate) => candidate.code === lot.leader) : undefined
+  const buyers = lot?.bids.length ?? 0
+  const progress = pool.length === 0 ? 0 : (index / pool.length) * 100
+  const openingBid = lot ? (lot.leader ? nextBid(lot.current) : lot.base) : 0
+
+  return (
+    <div className="space-y-5">
+      <div className="glass flex flex-wrap items-center gap-4 rounded-2xl p-4">
+        <div className="min-w-[150px]">
+          <Kicker>Live auction</Kicker>
+          <div className="display mt-1 text-xl font-bold text-white">Lot {Math.min(index + 1, pool.length)} <span className="text-slate-600">/ {pool.length}</span></div>
+        </div>
+        <div className="min-w-[180px] flex-1">
+          <Meter value={progress} />
+          <div className="mono mt-2 text-[9px] text-slate-500">{buyers} bid{buyers === 1 ? '' : 's'} on this lot</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-sm" onClick={simulateRest}><Sparkles size={13} /> Simulate rest</button>
+          <button className="btn btn-sm" onClick={() => setFinished(true)}><Check size={13} /> End auction</button>
+        </div>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-5">
+          {lot && (
+            <div className="glass relative overflow-hidden rounded-2xl p-5">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-40" style={{ background: `radial-gradient(ellipse at 20% 0%, ${leaderTeam?.colors.primary ?? '#35e6ff'}55, transparent 65%)` }} />
+              <div className="relative flex flex-wrap items-center gap-4">
+                <Avatar name={lot.player.name} size={64} accent={leaderTeam?.colors.primary ?? '#35e6ff'} />
+                <div className="min-w-0 flex-1">
+                  <Kicker>On the block</Kicker>
+                  <div className="display mt-1 text-2xl font-bold text-white">{lot.player.name}</div>
+                  <div className="mono mt-1 text-[10px] text-slate-500">{lot.player.teamCode} · {lot.player.role}{lot.player.isOverseas ? ' · Overseas' : ''}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <RoleBadge role={lot.player.role} />
+                    {lot.player.isOverseas && <span className="chip">Overseas</span>}
+                    <span className="chip">Base {money(lot.base)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <StatTile label="Base price" value={money(lot.base)} />
+                <StatTile label="Current bid" value={money(lot.current)} tone="#f5c451" />
+                <StatTile label="Leader" value={leaderTeam?.short ?? 'No bids'} />
+              </div>
+
+              <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
+                <button className="btn btn-primary flex-1" onClick={placeBid}>
+                  <Gavel size={14} /> Bid {money(openingBid)}
+                </button>
+                <button className="btn flex-1" onClick={passLot}>
+                  {lot.leader ? `Sell to ${leaderTeam?.short ?? 'leader'}` : 'Pass / unsold'}
+                </button>
+              </div>
+
+              <div className="relative mt-4 rounded-xl border border-white/[0.07] bg-black/20 p-3">
+                <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Bid log</div>
+                {lot.bids.length === 0 ? (
+                  <p className="mt-2 text-[11px] text-slate-500">No bids yet. Open the lot at {money(lot.base)}.</p>
+                ) : (
+                  <div className="mt-2 max-h-[150px] space-y-1 overflow-y-auto pr-1">
+                    {[...lot.bids].reverse().map((bid, i) => {
+                      const bidder = teams.find((candidate) => candidate.code === bid.team)
+                      return (
+                        <div key={`${bid.team}-${bid.amount}-${i}`} className="flex items-center gap-2 text-[11px]">
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: bidder?.colors.primary ?? '#9fb4c4' }} />
+                          <span className="flex-1 truncate text-slate-300">{bidder?.short ?? bid.team}{bidder?.isUser ? ' · You' : ''}</span>
+                          <span className="mono text-amber-300">{money(bid.amount)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="glass rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-3">
+              <Kicker>Auction log</Kicker>
+              <span className="mono text-[9px] text-slate-600">{log.length} result{log.length === 1 ? '' : 's'}</span>
+            </div>
+            {log.length === 0 ? (
+              <p className="mt-3 text-[11px] text-slate-500">Sold and unsold results will appear here.</p>
+            ) : (
+              <div className="mt-3 max-h-[280px] space-y-1.5 overflow-y-auto pr-1">
+                {log.map((entry) => {
+                  const buyer = entry.team ? teams.find((candidate) => candidate.code === entry.team) : undefined
+                  return (
+                    <div key={entry.key} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 text-[11px]">
+                      <span className={cx('h-1.5 w-1.5 rounded-full', entry.status === 'sold' ? 'bg-emerald-300' : 'bg-slate-600')} />
+                      <span className="min-w-0 flex-1 truncate text-slate-300">{entry.player}</span>
+                      <span className="truncate text-slate-500">{buyer?.short ?? 'Unsold'}</span>
+                      <span className="mono text-amber-300">{entry.amount > 0 ? money(entry.amount) : '—'}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {me && (
+            <div className="glass rounded-2xl p-5">
+              <Kicker>Your purse · {me.short}</Kicker>
+              <div className="display mt-2 text-4xl font-black text-white">{money(me.purse)}</div>
+              <div className="mono mt-1 text-[10px] text-slate-500">of ₹{PURSE} Cr · spent {money(round2(PURSE - me.purse))}</div>
+              <div className="mt-4"><Meter value={(me.purse / PURSE) * 100} /></div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <StatTile label="Squad" value={`${me.squad.length}/${MAX_SQUAD}`} />
+                <StatTile label="Overseas" value={`${overseasCount(me)}/${MAX_OVERSEAS_SQUAD}`} />
+                <StatTile label="Keepers" value={roleCount(me, 'Wicketkeeper')} />
+              </div>
+            </div>
+          )}
+
+          <div className="glass rounded-2xl p-5">
+            <Kicker>Teams · {teams.length}/{MAX_TEAMS}</Kicker>
+            <div className="mt-3 max-h-[300px] space-y-2 overflow-y-auto pr-1">
+              {teams.map((candidate) => (
+                <div
+                  key={candidate.code}
+                  className={cx(
+                    'flex items-center gap-2 rounded-lg border p-2',
+                    candidate.isUser ? 'bg-white/[0.05]' : 'border-white/[0.07] bg-white/[0.02]',
+                    lot?.leader === candidate.code && 'ring-1 ring-amber-300/60',
+                  )}
+                  style={candidate.isUser ? { borderColor: `${candidate.colors.primary}66` } : undefined}
+                >
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: candidate.colors.primary }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-semibold text-slate-100">{candidate.short}{candidate.isUser ? ' · You' : ''}</div>
+                    <div className="mono text-[9px] text-slate-500">{candidate.squad.length}/{MAX_SQUAD} · {overseasCount(candidate)} overseas</div>
+                  </div>
+                  <div className="mono text-[10px] text-amber-300">{money(candidate.purse)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {me && (
+            <div className="glass rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-2">
+                <Kicker>Your squad</Kicker>
+                <span className="mono text-[9px] text-slate-600">{me.squad.length} bought</span>
+              </div>
+              {me.squad.length === 0 ? (
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">No players yet. Bid on the current lot to start building your squad.</p>
+              ) : (
+                <div className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+                  {me.squad.map((entry) => (
+                    <div key={entry.player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">{entry.player.name}</span>
+                      <span className="mono text-[9px] text-slate-500">{entry.player.role}</span>
+                      <span className="mono text-[10px] text-amber-300">{money(entry.price)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AuctionResults({ teams, log, onRestart }: { teams: AuctionTeam[]; log: LogEntry[]; onRestart: () => void }) {
+  const me = teams.find((candidate) => candidate.isUser)
+  if (!me) {
+    return <EmptyState title="No auction data" message="Start a new auction to create a room." action={<button className="btn btn-sm" onClick={onRestart}>New auction</button>} />
+  }
+
+  const spent = round2(PURSE - me.purse)
+  const keepers = roleCount(me, 'Wicketkeeper')
+  const bowlers = roleCount(me, 'Bowler')
+  const allRounders = roleCount(me, 'All-rounder')
+  const batters = roleCount(me, 'Batter')
+  const overseas = overseasCount(me)
+
+  let score = 0
+  if (me.squad.length >= MIN_SQUAD) score += 2
+  else if (me.squad.length >= 8) score += 1
+  if (me.squad.length >= 18) score += 1
+  if (keepers >= 1) score += 1
+  if (bowlers >= 5) score += 1
+  if (allRounders >= 2) score += 1
+  if (batters >= 5) score += 1
+  if (overseas >= 3 && overseas <= MAX_OVERSEAS_SQUAD) score += 1
+  if (me.purse >= 10) score += 1
+  const grade = score >= 8 ? 'A' : score >= 6 ? 'B' : score >= 4 ? 'C' : 'D'
+
+  return (
+    <div className="space-y-5">
+      <div className="glass relative overflow-hidden rounded-2xl p-5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 opacity-40" style={{ background: `radial-gradient(ellipse at 15% 0%, ${me.colors.primary}66, transparent 60%)` }} />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <div className="grid h-20 w-20 place-items-center rounded-2xl border border-white/10 bg-white/[0.03]">
+            <span className="display text-4xl font-black text-amber-300">{grade}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <Kicker>Auction complete</Kicker>
+            <div className="display mt-1 text-2xl font-bold text-white">{me.name}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              {me.squad.length} players · {money(spent)} spent · {money(me.purse)} left · {overseas} overseas. Grade is a transparent role-balance heuristic, not a prediction.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button className="btn btn-primary" onClick={onRestart}><RotateCcw size={14} /> New auction</button>
+          </div>
+        </div>
+
+        <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <StatTile label="Squad" value={me.squad.length} />
+          <StatTile label="Spent" value={money(spent)} />
+          <StatTile label="Purse left" value={money(me.purse)} />
+          <StatTile label="Overseas" value={overseas} />
+          <StatTile label="Keepers" value={keepers} />
+          <StatTile label="Bowlers" value={bowlers} />
+        </div>
+      </div>
+
+      <div className="glass rounded-2xl p-5">
+        <Kicker>Final room</Kicker>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-[11px]">
+            <thead>
+              <tr className="mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
+                <th className="py-2">Team</th>
+                <th>Squad</th>
+                <th>Overseas</th>
+                <th>Spent</th>
+                <th>Purse left</th>
+                <th>K / B / AR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {teams.map((candidate) => (
+                <tr key={candidate.code} className={cx('border-t border-white/[0.06]', candidate.isUser ? 'text-white' : 'text-slate-300')}>
+                  <td className="py-2">
+                    <span className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full" style={{ background: candidate.colors.primary }} />
+                      {candidate.short}{candidate.isUser ? ' · You' : ''}
+                    </span>
+                  </td>
+                  <td>{candidate.squad.length}</td>
+                  <td>{overseasCount(candidate)}</td>
+                  <td>{money(round2(PURSE - candidate.purse))}</td>
+                  <td className="text-amber-300">{money(candidate.purse)}</td>
+                  <td>{roleCount(candidate, 'Wicketkeeper')} / {roleCount(candidate, 'Bowler')} / {roleCount(candidate, 'All-rounder')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="glass rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-2">
+            <Kicker>Your final squad</Kicker>
+            <span className="mono text-[9px] text-slate-600">{me.squad.length} players</span>
+          </div>
+          {me.squad.length === 0 ? (
+            <p className="mt-3 text-[11px] text-slate-500">You did not buy any players in this auction.</p>
+          ) : (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {me.squad.map((entry) => (
+                <div key={entry.player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] p-2">
+                  <Avatar name={entry.player.name} size={30} accent={me.colors.primary} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-semibold text-slate-100">{entry.player.name}</div>
+                    <div className="mono text-[9px] text-slate-500">{entry.player.role}{entry.player.isOverseas ? ' · OS' : ''}</div>
+                  </div>
+                  <span className="mono text-[10px] text-amber-300">{money(entry.price)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-2">
+            <Kicker>Full auction log</Kicker>
+            <span className="mono text-[9px] text-slate-600">{log.length} results</span>
+          </div>
+          <div className="mt-3 max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
+            {log.length === 0 ? (
+              <p className="text-[11px] text-slate-500">No sold lots recorded.</p>
+            ) : log.map((entry) => {
+              const buyer = entry.team ? teams.find((candidate) => candidate.code === entry.team) : undefined
+              return (
+                <div key={entry.key} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 text-[11px]">
+                  <span className={cx('h-1.5 w-1.5 rounded-full', entry.status === 'sold' ? 'bg-emerald-300' : 'bg-slate-600')} />
+                  <span className="min-w-0 flex-1 truncate text-slate-300">{entry.player}</span>
+                  <span className="truncate text-slate-500">{buyer?.short ?? 'Unsold'}</span>
+                  <span className="mono text-amber-300">{entry.amount > 0 ? money(entry.amount) : '—'}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4">
+        <Shield size={16} className="text-cyan-300" />
+        <p className="min-w-[220px] flex-1 text-[10px] leading-relaxed text-slate-500">
+          Simulation only. Base prices come from published 2025 salaries in the bundled dataset; AI valuations are heuristic and every franchise follows the same purse, 25-player and 8-overseas squad limits.
+        </p>
+        <div className="flex gap-2">
+          <span className="chip"><Wallet size={11} /> ₹{PURSE} Cr purse</span>
+          <span className="chip"><Users size={11} /> {teams.length} teams</span>
+          <span className="chip" onClick={onRestart} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onRestart() }}><X size={11} /> Close</span>
+        </div>
+      </div>
+    </div>
+  )
+}

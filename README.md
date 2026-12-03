@@ -43,7 +43,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 | 7–8 | 3D stadium & cinematic reveal | `src/three/StadiumElements.tsx`, `src/three/StadiumScene.tsx`, `src/pages/StadiumReveal.tsx`, `src/lib/portrait.ts`, `src/components/PortraitCanvas.tsx` |
 | 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
 | 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
-| 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, auction simulator, saved teams, data management) |
+| 11 | Advanced lab | `src/pages/AdvancedLab.tsx`, `src/components/AuctionRoom.tsx` (Dream XI vs Dream XI, 10-team auction room, saved teams, data management) |
 
 `src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
 
@@ -90,4 +90,5 @@ To add a future season, replace `src/data/ipl2025.json` with a file following th
 - `npm run typecheck` — clean
 - `npm run build` — production bundle succeeds (3D and chart chunks split via `manualChunks`)
 - Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
+- Auction simulation — 2-team, 5-team and 10-team rooms keep every franchise within the ₹120 Cr purse, 25-player squad and 8-overseas limits while building legal, role-balanced squads
 - Tailwind v4 important-modifier syntax verified in the generated CSS
