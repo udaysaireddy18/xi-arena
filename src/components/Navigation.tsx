@@ -13,7 +13,7 @@ const STEPS: Array<{ id: Stage; label: string; icon: ReactNode }> = [
   { id: 'analysis', label: 'Analysis', icon: <BarChart3 size={14} /> },
   { id: 'reveal', label: 'Stadium', icon: <Play size={14} /> },
   { id: 'poster', label: 'Poster', icon: <Image size={14} /> },
-  { id: 'lab', label: 'Lab', icon: <FlaskConical size={14} /> },
+  { id: 'lab', label: 'Advanced Lab', icon: <FlaskConical size={14} /> },
 ]
 
 export function TopBar() {
@@ -35,12 +35,12 @@ export function TopBar() {
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           {STEPS.map((step) => {
             const active = stage === step.id
-            const locked = (step.id !== 'teams' && !team) || (['reveal'].includes(step.id) && !validation.valid)
+            const locked = (step.id !== 'teams' && step.id !== 'lab' && !team) || (['reveal'].includes(step.id) && !validation.valid)
             return (
               <button
                 key={step.id}
                 onClick={() => {
-                  if (!team && step.id !== 'teams') { notify('Choose a franchise first to unlock this stage.', 'error'); setStage('teams'); return }
+                  if (!team && step.id !== 'teams' && step.id !== 'lab') { notify('Choose a franchise first to unlock this stage.', 'error'); setStage('teams'); return }
                   if (step.id === 'reveal' && !validation.valid) { notify(validation.issues[0] ?? 'Complete your XI first.', 'error'); return }
                   setStage(step.id)
                 }}
@@ -73,7 +73,7 @@ export function TopBar() {
           <button
             key={step.id}
             onClick={() => {
-              if (!team && step.id !== 'teams') { notify('Choose a franchise first.', 'error'); setStage('teams'); return }
+              if (!team && step.id !== 'teams' && step.id !== 'lab') { notify('Choose a franchise first.', 'error'); setStage('teams'); return }
               setStage(step.id)
             }}
             className={cx('flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-bold uppercase', stage === step.id ? 'bg-cyan-300/12 text-cyan-200' : 'text-slate-500')}

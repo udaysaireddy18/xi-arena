@@ -15,7 +15,7 @@ type Tab = 'clash' | 'auction' | 'saved' | 'data'
 
 export function AdvancedLab() {
   const { team, selectedPlayers, savedTeams, saveCurrentTeam, loadSavedTeam, deleteSavedTeam, teamName, notify, setStage } = useArena()
-  const [tab, setTab] = useState<Tab>('clash')
+  const [tab, setTab] = useState<Tab>('auction')
 
   return (
     <div className="mx-auto max-w-[1500px] px-4 pb-20 pt-8 sm:px-6" style={{ '--team': team?.colors.primary ?? '#35e6ff', '--team-2': team?.colors.secondary ?? '#f5c451' } as CSSProperties}>
