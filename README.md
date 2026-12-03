@@ -20,6 +20,16 @@ npm run preview  # preview the production bundle
 
 ---
 
+## Deploy
+
+GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every push to `main`.
+
+- Live site: **https://arena11.udaysaireddy.dev/** (custom Pages domain)
+- Build output: `dist/`, published with `actions/deploy-pages`
+- `vite.config.ts` uses `base: '/'` because the Pages site is served from the custom-domain root
+
+---
+
 ## File placement by phase
 
 | Phase | Feature | Files |
