@@ -134,7 +134,7 @@ export function SquadExplorer() {
       )}
 
       <p className="mono mt-8 text-[10px] leading-relaxed text-slate-600">
-        {DATASET.season} squad data · {DATASET.label} · Photographs are not bundled; initials placeholders are not depictions of real players. Salary and styles are season-specific published values.
+        {DATASET.season} squad data · {DATASET.label} · Freely licensed photos are credited on each image and on the player profile; players without one use initials. Salary and styles are season-specific published values.
       </p>
 
       <PlayerProfileModal player={profile} open={Boolean(profile)} onClose={() => setProfile(null)} />

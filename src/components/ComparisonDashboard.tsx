@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftRight } from 'lucide-react'
 import type { Player } from '../types'
 import { compactNumber, formatSalary } from '../lib/utils'
-import { Avatar, Modal, SourceNote } from './ui'
+import { Modal, PlayerThumb, SourceNote } from './ui'
 
 export function ComparisonDashboard({ players, open, onClose, initialA }: { players: Player[]; open: boolean; onClose: () => void; initialA?: Player | null }) {
   const [a, setA] = useState<string>(initialA?.id ?? players[0]?.id ?? '')
@@ -43,7 +43,7 @@ function PlayerSelect({ label, value, onChange, players, exclude }: { label: str
     <label className="block">
       <span className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{label}</span>
       <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3">
-        {selected && <Avatar name={selected.name} size={44} />}
+        {selected && <PlayerThumb player={selected} size={44} />}
         <div className="min-w-0 flex-1">
           <select className="input bg-transparent! border-0! p-0! text-[13px] font-semibold" value={value} onChange={(e) => onChange(e.target.value)}>
             {players.filter((p) => p.id !== exclude).map((p) => <option key={p.id} value={p.id} className="bg-[#0d121b]">{p.name}</option>)}

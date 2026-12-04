@@ -7,7 +7,7 @@ import { XI_SIZE } from '../lib/validation'
 import { Breadcrumb } from '../components/Navigation'
 import { PlayerCard } from '../components/PlayerCard'
 import { PlayerProfileModal } from '../components/PlayerProfileModal'
-import { Avatar, EmptyState, Kicker, Meter, SectionHeader, StatTile } from '../components/ui'
+import { EmptyState, Kicker, Meter, PlayerThumb, SectionHeader, StatTile } from '../components/ui'
 import { cx } from '../lib/utils'
 import type { CSSProperties } from 'react'
 
@@ -93,7 +93,7 @@ export function PlayingXIBuilder() {
                 return (
                   <div key={player.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
                     <span className="mono w-6 text-[10px] text-slate-600">{String(i + 1).padStart(2, '0')}</span>
-                    <Avatar name={player.name} size={32} accent={team.colors.primary} />
+                    <PlayerThumb player={player} size={32} accent={team.colors.primary} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12px] font-semibold text-slate-100">{player.name}</div>
                       <div className="mono text-[9px] text-slate-500">{player.role}{player.isOverseas ? ' · Overseas' : ''}</div>

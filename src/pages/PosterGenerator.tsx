@@ -109,7 +109,7 @@ export function PosterGenerator() {
           </div>
 
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[10px] text-slate-500">
-            <ImageDown size={14} className="shrink-0 text-amber-300" /> Placeholder initials are used for player portraits. The poster does not depict real player photographs.
+            <ImageDown size={14} className="shrink-0 text-amber-300" /> The exported poster uses generated initials, not photographs. In-app player cards, profiles and auction lots show credited Wikimedia Commons photos where available.
           </div>
         </div>
       </div>

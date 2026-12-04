@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowRightLeft, Database, Save, Trash2, Users } from 'lucide-react'
-import { DATASET, FRANCHISES, getPlayer, getPlayers } from '../data'
+import { DATASET, FRANCHISES, PLAYER_PHOTOS, getPlayer, getPlayers } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { analyseXI } from '../lib/analysis'
 import { shareUrl } from '../lib/share'
@@ -129,7 +129,7 @@ function DataLab() {
           <MetaRow label="Retrieved" value={DATASET.retrievedOn} />
           <MetaRow label="Franchises" value={String(FRANCHISES.length)} />
           <MetaRow label="Player records" value={String(FRANCHISES.reduce((n, t) => n + t.players.length, 0))} />
-          <MetaRow label="Photographs bundled" value="0 (labelled placeholders)" />
+          <MetaRow label="Photographs bundled" value={`${Object.keys(PLAYER_PHOTOS).length} (credited Wikimedia Commons)`} />
         </div>
         <div className="mt-5 overflow-x-auto">
           <table className="w-full text-left text-[11px]">

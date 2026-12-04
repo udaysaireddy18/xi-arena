@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 import { useArena } from '../state/ArenaContext'
-import { ROLE_COLORS } from '../data'
+import { ROLE_COLORS, getPlayerPhoto } from '../data'
 import { cx, initials } from '../lib/utils'
 
 export function Panel({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
@@ -62,6 +62,40 @@ export function Avatar({ name, size = 56, accent, className }: { name: string; s
     >
       <span style={{ position: 'relative', zIndex: 1 }}>{initials(name)}</span>
     </div>
+  )
+}
+
+/**
+ * Small player image used across squad lists, XI, tactics and results. Falls
+ * back to initials when no freely licensed photo is bundled. The © badge is a
+ * visible attribution link; the full author/license is in the tooltip and on
+ * the player profile.
+ */
+export function PlayerThumb({ player, size = 56, accent, className, eager }: {
+  player: { id: string; name: string }
+  size?: number
+  accent?: string
+  className?: string
+  eager?: boolean
+}) {
+  const photo = getPlayerPhoto(player.id)
+  if (!photo) return <Avatar name={player.name} size={size} accent={accent} className={className} />
+  return (
+    <span
+      className={cx('player-thumb shrink-0', className)}
+      style={{ width: size, height: size, borderColor: `${accent ?? 'var(--team)'}55` }}
+      title={`${photo.credit} · ${photo.license} · Wikimedia Commons`}
+    >
+      <img src={photo.src} alt={player.name} loading={eager ? 'eager' : 'lazy'} />
+      <a
+        className="player-thumb-credit"
+        href={photo.sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(event) => event.stopPropagation()}
+        aria-label={`Photo: ${photo.credit}, ${photo.license}. Open source on Wikimedia Commons.`}
+      >©</a>
+    </span>
   )
 }
 

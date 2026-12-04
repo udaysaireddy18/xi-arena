@@ -2,7 +2,7 @@ import { Check, Crown, Info, Star, UserRoundX } from 'lucide-react'
 import type { Player } from '../types'
 import { ROLE_COLORS } from '../data'
 import { cx, formatSalary } from '../lib/utils'
-import { Avatar } from './ui'
+import { PlayerThumb } from './ui'
 
 interface Props {
   player: Player
@@ -32,7 +32,7 @@ export function PlayerCard({ player, selected, isCaptain, isViceCaptain, onToggl
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-70" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
       <div className="flex items-start gap-3">
-        <Avatar name={player.name} size={compact ? 44 : 54} accent={accent} />
+        <PlayerThumb player={player} size={compact ? 44 : 54} accent={accent} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1">
             <h4 className="display truncate text-[17px] font-bold leading-tight text-white" title={player.name}>{player.name}</h4>

@@ -4,7 +4,7 @@ import { useArena } from '../state/ArenaContext'
 import type { Phase } from '../types'
 import { phaseLabel } from '../lib/validation'
 import { Breadcrumb } from '../components/Navigation'
-import { Avatar, EmptyState, Kicker, SectionHeader } from '../components/ui'
+import { EmptyState, Kicker, PlayerThumb, SectionHeader } from '../components/ui'
 import { ROLE_COLORS } from '../data'
 import { clamp, cx } from '../lib/utils'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
@@ -92,7 +92,7 @@ export function TacticalBuilder() {
                   >
                     <GripVertical size={14} className="cursor-grab text-slate-600" />
                     <span className="mono w-6 text-[11px] text-cyan-300">{String(i + 1).padStart(2, '0')}</span>
-                    <Avatar name={p.name} size={34} accent={ROLE_COLORS[p.role]} />
+                    <PlayerThumb player={p} size={34} accent={ROLE_COLORS[p.role]} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-slate-100">
                         {p.name}

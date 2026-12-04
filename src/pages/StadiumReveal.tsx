@@ -7,7 +7,7 @@ import { useArena } from '../state/ArenaContext'
 import type { CSSProperties } from 'react'
 import type { Franchise } from '../types'
 import { Breadcrumb } from '../components/Navigation'
-import { Avatar, EmptyState, Kicker } from '../components/ui'
+import { EmptyState, Kicker, PlayerThumb } from '../components/ui'
 import { PortraitCanvas } from '../components/PortraitCanvas'
 import { cx, clamp } from '../lib/utils'
 import { StadiumScene } from '../three/StadiumScene'
@@ -235,7 +235,7 @@ export function StadiumReveal() {
                 {selectedPlayers.map((p, i) => (
                   <div key={p.id} className={cx('flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-2', p.id === captainId && 'border-amber-300/40')}>
                     <span className="mono text-[9px] text-slate-500">{String(i + 1).padStart(2, '0')}</span>
-                    <Avatar name={p.name} size={28} accent={ROLE_COLORS[p.role]} />
+                    <PlayerThumb player={p} size={28} accent={ROLE_COLORS[p.role]} />
                     <div className="min-w-0">
                       <div className="truncate text-[10px] font-semibold text-slate-100">{p.name}</div>
                       <div className="mono text-[8px] text-slate-500">{p.role}</div>
@@ -265,7 +265,7 @@ export function StadiumReveal() {
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-[11px] leading-relaxed text-slate-500">
-          This reveal is generated from your actual selected players, captain and vice-captain. Portraits are stylized, procedurally generated placeholder artwork with visible labelling — no real-player photographs are used or fabricated. The 2D fallback renders the same animated portraits without WebGL.
+          This reveal is generated from your actual selected players, captain and vice-captain. The stadium canvas uses stylized, procedurally generated portraits with visible labelling; credited photos in the selected XI list are separate Wikimedia Commons images, not generated, and may not be from IPL 2025. The 2D fallback renders the same animated portraits without WebGL.
         </p>
         <button className="btn btn-primary btn-sm" onClick={() => setStage('poster')}><Check size={13} /> Generate poster <ArrowRight size={13} /></button>
       </div>

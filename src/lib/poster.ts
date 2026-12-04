@@ -110,7 +110,7 @@ export function drawPoster(
   ctx.fillText(`${DATASET.season} verified dataset · ${DATASET.label} · Retrieved ${DATASET.retrievedOn}`, 66, footerY + 14)
   ctx.fillStyle = '#5f7384'
   ctx.font = '500 14px Arial, sans-serif'
-  ctx.fillText('Player initials are placeholders. No photographs or statistics are invented.', 66, footerY + 42)
+  ctx.fillText('Poster portraits use generated initials. No photographs or statistics are invented.', 66, footerY + 42)
   ctx.fillText('Sources: Wikipedia 2025 squad tables & ESPNcricinfo archived squads.', 66, footerY + 64)
 }
 

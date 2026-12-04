@@ -7,7 +7,7 @@ import {
 import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { cx } from '../lib/utils'
-import { Avatar, EmptyState, Kicker, Meter, StatTile } from './ui'
+import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
 import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
 import {
   applyRoomCommand,
@@ -753,6 +753,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const lotOpen = room.phase === 'live' && Boolean(room.lot)
   const result = room.lastResult
   const resultTeam = result?.teamId ? room.teams.find((team) => team.id === result.teamId) : undefined
+  const resultPlayer = result ? getAuctionPlayer(result.playerId) : undefined
   const progress = pool.length ? ((room.index + (room.phase === 'result' ? 1 : 0)) / pool.length) * 100 : 0
   const timerPct = room.lot ? Math.max(0, Math.min(100, (remainingMs / ROOM_LOT_MAX_MS) * 100)) : 0
 
@@ -794,10 +795,12 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             <div className="glass relative overflow-hidden rounded-2xl p-5">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-40" style={{ background: `radial-gradient(ellipse at 18% 0%, ${franchiseOf(resultTeam?.franchise ?? '')?.colors.primary ?? '#35e6ff'}55, transparent 65%)` }} />
               <div className="relative flex flex-wrap items-center gap-4">
-                <Avatar name={getAuctionPlayer(result.playerId)?.name ?? 'Player'} size={54} accent={franchiseOf(resultTeam?.franchise ?? '')?.colors.primary} />
+                {resultPlayer
+                  ? <PlayerThumb player={resultPlayer} size={54} accent={franchiseOf(resultTeam?.franchise ?? '')?.colors.primary} />
+                  : null}
                 <div className="min-w-0 flex-1">
                   <Kicker>{result.teamId ? 'Sold' : 'Unsold'}</Kicker>
-                  <div className="display mt-1 text-xl font-bold text-white">{getAuctionPlayer(result.playerId)?.name ?? result.playerId}</div>
+                  <div className="display mt-1 text-xl font-bold text-white">{resultPlayer?.name ?? result.playerId}</div>
                   <p className="mt-1 text-[11px] text-slate-400">
                     {result.teamId && resultTeam
                       ? <>To <span className="text-slate-200">{resultTeam.name}</span> for <span className="mono text-amber-300">{money(result.amount)}</span></>
@@ -1144,7 +1147,7 @@ function RoomResults({ room, myTeam, isHost, onClose, onAnother }: { room: RoomS
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {teamPlayers(myTeam).map((player) => (
                 <div key={player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] p-2">
-                  <Avatar name={player.name} size={30} accent={franchiseOf(myTeam.franchise)?.colors.primary} />
+                  <PlayerThumb player={player} size={30} accent={franchiseOf(myTeam.franchise)?.colors.primary} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[11px] font-semibold text-slate-100">{player.name}</div>
                     <div className="mono text-[9px] text-slate-500">{player.role}{player.isOverseas ? ' · OS' : ''}</div>

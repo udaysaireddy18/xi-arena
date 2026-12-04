@@ -4,7 +4,7 @@ import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
 import type { Franchise, Player } from '../types'
 import { cx, hashString } from '../lib/utils'
-import { Avatar, EmptyState, Kicker, Meter, StatTile } from './ui'
+import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
 import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
 import { AUCTION_MODE_LABEL, getAuctionPlayer, isMarqueePlayer, retentionFor } from '../lib/auctionRoom'
 import type { AuctionMode } from '../lib/auctionRoom'
@@ -739,7 +739,7 @@ function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[];
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {me.squad.map((entry) => (
                 <div key={entry.player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] p-2">
-                  <Avatar name={entry.player.name} size={30} accent={me.colors.primary} />
+                  <PlayerThumb player={entry.player} size={30} accent={me.colors.primary} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[11px] font-semibold text-slate-100">{entry.player.name}</div>
                     <div className="mono text-[9px] text-slate-500">{entry.player.role}{entry.player.isOverseas ? ' · OS' : ''}</div>

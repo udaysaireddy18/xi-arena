@@ -1,22 +1,40 @@
 import { ExternalLink } from 'lucide-react'
-import { DATASET } from '../data'
+import { DATASET, getPlayerPhoto } from '../data'
 import type { Player } from '../types'
 import { compactNumber, formatSalary } from '../lib/utils'
 import { Avatar, Modal, RoleBadge, SourceNote } from './ui'
 
 export function PlayerProfileModal({ player, open, onClose }: { player: Player | null; open: boolean; onClose: () => void }) {
+  const photo = player ? getPlayerPhoto(player.id) : undefined
   return (
     <Modal open={open} onClose={onClose} title="Player profile">
       {player && (
         <div className="grid gap-6 sm:grid-cols-[190px_1fr]">
           <div className="flex flex-col items-center gap-3 text-center">
-            <Avatar name={player.name} size={148} />
+            {photo ? (
+              <figure className="profile-photo">
+                <img src={photo.src} alt={`${player.name} — Wikimedia Commons photo`} />
+                <figcaption>
+                  Photo: <a href={photo.sourceUrl} target="_blank" rel="noreferrer">{photo.credit}</a>
+                  {' · '}
+                  <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
+                  {' · Wikimedia Commons'}
+                  {photo.year ? ` · ${photo.year}` : ''}. May not be from IPL 2025.
+                </figcaption>
+              </figure>
+            ) : (
+              <Avatar name={player.name} size={148} />
+            )}
             <div>
               <h3 className="display text-2xl font-bold text-white">{player.name}</h3>
               <p className="mono mt-1 text-[10px] text-slate-500">SQUAD #{player.squadNo || '—'} · {player.nationality}</p>
             </div>
             <RoleBadge role={player.role} />
-            <p className="text-[9px] leading-relaxed text-slate-600">Initial avatar is a labelled placeholder. No photograph of the real player is bundled or generated.</p>
+            <p className="text-[9px] leading-relaxed text-slate-600">
+              {photo
+                ? 'Freely licensed photo from Wikimedia Commons. It is illustrative and may be from a different match or year than IPL 2025.'
+                : 'Initial avatar is a labelled placeholder. No freely licensed photograph of this player is bundled.'}
+            </p>
           </div>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

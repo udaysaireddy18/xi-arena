@@ -6,7 +6,7 @@ A fully interactive IPL Dream Playing XI creator built with React 19, TypeScript
 
 The app has two primary destinations: **Franchises** (squad, XI, tactics, analysis, stadium reveal, poster and Advanced Lab) and **Auction** (live rooms with friends or a solo draft against AI franchises).
 
-The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. Official logos are not bundled: team marks are text monograms. Auction lots for 17 marquee players use freely licensed Wikimedia Commons photos with visible credit, license and source links; photos may be from a different match or year than IPL 2025 and are never presented as official broadcast footage. All other players use clearly-labelled generated artwork.
+The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. Official logos are not bundled: team marks are text monograms. 92 players — including every marquee lot — use freely licensed Wikimedia Commons photos with visible credit, license and source links across squad cards, player profiles, XI, tactics, results and auction lots; photos may be from a different match or year than IPL 2025 and are never presented as official broadcast footage. Players without a verified free photo use clearly-labelled generated artwork or initials.
 
 ---
 
@@ -78,7 +78,7 @@ Base prices are derived from the published 2025 salary field in the bundled data
 
 ### Marquee spotlights
 
-Marquee lots use generated stylized portrait artwork and motion graphics — never real photographs, real player footage or copyrighted broadcast clips. The spotlight is presentation-only: the marquee list is curated for drama and does not claim to match the official auction order or rankings. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
+Marquee lots use a generated motion-graphics spotlight and, where a freely licensed photo is bundled, the real photo with visible attribution — never copyrighted broadcast clips. The spotlight is presentation-only: the marquee list is curated for drama and does not claim to match the official auction order or rankings. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
 
 ---
 
@@ -100,13 +100,13 @@ Marquee lots use generated stylized portrait artwork and motion graphics — nev
 - Wikipedia — 2025 IPL franchise season squad tables (membership, nationality, batting/bowling styles, salary, overseas/withdrawn/replacement notes)
 - ESPNcricinfo — IPL 2025 series squads, archived via Wayback Machine (playing roles and pace/spin classification)
 - Wikipedia — 2025 Indian Premier League, Statistics and awards (top-five runs and wickets)
-- Wikimedia Commons — freely licensed marquee player photos (CC BY, CC BY-SA or GODL-India), downloaded by `scripts/fetch-player-photos.mjs`. Every photo shows its author, license and source link in the UI, and the full list is in `public/player-photos/ATTRIBUTION.md`. Photos are illustrative and may not be from IPL 2025.
+- Wikimedia Commons - freely licensed player photos (CC BY, CC BY-SA, CC0, public domain or GODL-India), downloaded by `scripts/fetch-player-photos.mjs`. Every photo shows an attribution badge and the full author, license and source link on the player profile, lot hero and spotlight. The full list is in `public/player-photos/ATTRIBUTION.md`. Photos are illustrative and may not be from IPL 2025.
 
 Retrieved 2026-11-29. See the **Data integrity** panel on the franchise page or the **Data management** tab in the Advanced Lab for source links and the full disclaimer.
 
 To add a future season, replace `src/data/ipl2025.json` with a file following the same schema and update the import in `src/data/index.ts`. Never add players, photos or statistics without a verified source and season label.
 
-To refresh or extend the player photos, edit the curated file list in `scripts/fetch-player-photos.mjs` and run `node scripts/fetch-player-photos.mjs`. The script only accepts exact Commons file titles, downloads a 640px thumbnail and writes `src/data/playerPhotos.json` with attribution. Only add freely licensed files; do not scrape arbitrary search results or copyrighted IPL broadcast images.
+To refresh or extend the player photos, run `node scripts/fetch-player-photos.mjs`. The script starts with hand-checked exact Commons titles, then discovers additional players through English Wikipedia and Wikidata, accepting only people whose Wikidata occupation is cricketer and whose Commons license is free. It downloads 480px thumbnails and writes `src/data/playerPhotos.json` with attribution. Add uncertain players as curated entries only after checking the exact file; never scrape arbitrary search results or copyrighted IPL broadcast images.
 
 ---
 
@@ -131,5 +131,5 @@ To refresh or extend the player photos, edit the curated file list in `scripts/f
 - Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
 - Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
 - Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions
-- Player photos — 17 marquee lots load locally bundled Wikimedia Commons images with author, license and source links rendered in the lot and spotlight; players without a free photo fall back to generated artwork
+- Player photos - 92 locally bundled Wikimedia Commons images load across squad cards, player profiles, XI, tactics, results, auction lots and the marquee spotlight with author, license and source attribution; players without a free photo fall back to initials or generated artwork
 - Tailwind v4 important-modifier syntax verified in the generated CSS
