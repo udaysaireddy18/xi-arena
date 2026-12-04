@@ -6,7 +6,7 @@ A fully interactive IPL Dream Playing XI creator built with React 19, TypeScript
 
 The app has two primary destinations: **Franchises** (squad, XI, tactics, analysis, stadium reveal, poster and Advanced Lab) and **Auction** (live rooms with friends or a solo draft against AI franchises).
 
-The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. No real-player photographs or official logos are bundled: list avatars are labelled initials, reveal portraits are clearly-labelled stylized placeholder artwork, and team marks are text monograms.
+The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. Official logos are not bundled: team marks are text monograms. Auction lots for 17 marquee players use freely licensed Wikimedia Commons photos with visible credit, license and source links; photos may be from a different match or year than IPL 2025 and are never presented as official broadcast footage. All other players use clearly-labelled generated artwork.
 
 ---
 
@@ -46,7 +46,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 | 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
 | 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
 | 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, saved teams, data management) |
-| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/components/AuctionShowcase.tsx` (mode picker, lot hero, marquee reveal), `src/lib/auctionRoom.ts` (room engine, modes, retention and MQTT topics) |
+| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/components/AuctionShowcase.tsx` (mode picker, lot hero, marquee reveal), `src/lib/auctionRoom.ts` (room engine, modes, retention and MQTT topics), `src/data/playerPhotos.json`, `public/player-photos/`, `scripts/fetch-player-photos.mjs` (licensed photo manifest) |
 
 `src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
 
@@ -100,10 +100,13 @@ Marquee lots use generated stylized portrait artwork and motion graphics — nev
 - Wikipedia — 2025 IPL franchise season squad tables (membership, nationality, batting/bowling styles, salary, overseas/withdrawn/replacement notes)
 - ESPNcricinfo — IPL 2025 series squads, archived via Wayback Machine (playing roles and pace/spin classification)
 - Wikipedia — 2025 Indian Premier League, Statistics and awards (top-five runs and wickets)
+- Wikimedia Commons — freely licensed marquee player photos (CC BY, CC BY-SA or GODL-India), downloaded by `scripts/fetch-player-photos.mjs`. Every photo shows its author, license and source link in the UI, and the full list is in `public/player-photos/ATTRIBUTION.md`. Photos are illustrative and may not be from IPL 2025.
 
 Retrieved 2026-11-29. See the **Data integrity** panel on the franchise page or the **Data management** tab in the Advanced Lab for source links and the full disclaimer.
 
 To add a future season, replace `src/data/ipl2025.json` with a file following the same schema and update the import in `src/data/index.ts`. Never add players, photos or statistics without a verified source and season label.
+
+To refresh or extend the player photos, edit the curated file list in `scripts/fetch-player-photos.mjs` and run `node scripts/fetch-player-photos.mjs`. The script only accepts exact Commons file titles, downloads a 640px thumbnail and writes `src/data/playerPhotos.json` with attribution. Only add freely licensed files; do not scrape arbitrary search results or copyrighted IPL broadcast images.
 
 ---
 
@@ -128,4 +131,5 @@ To add a future season, replace `src/data/ipl2025.json` with a file following th
 - Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
 - Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
 - Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions
+- Player photos — 17 marquee lots load locally bundled Wikimedia Commons images with author, license and source links rendered in the lot and spotlight; players without a free photo fall back to generated artwork
 - Tailwind v4 important-modifier syntax verified in the generated CSS

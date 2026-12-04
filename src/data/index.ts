@@ -1,5 +1,23 @@
 import raw from './ipl2025.json'
+import playerPhotosRaw from './playerPhotos.json'
 import type { Franchise, Player } from '../types'
+
+export interface PlayerPhoto {
+  src: string
+  title: string
+  credit: string
+  license: string
+  licenseUrl: string
+  sourceUrl: string
+  year: string
+}
+
+export const PLAYER_PHOTOS = playerPhotosRaw as Record<string, PlayerPhoto>
+
+export function getPlayerPhoto(playerId: string | null | undefined): PlayerPhoto | undefined {
+  if (!playerId) return undefined
+  return PLAYER_PHOTOS[playerId]
+}
 
 export interface DatasetMeta {
   season: string

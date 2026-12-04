@@ -426,6 +426,35 @@ button { cursor: pointer; }
   animation: lot-sweep 5.5s ease-in-out infinite;
 }
 .lot-portrait-canvas { display: block; width: 100%; height: auto; }
+.player-photo { position: relative; display: block; width: 100%; margin: 0; }
+.player-photo-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center top;
+  background: #05080d;
+}
+.player-photo-credit {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(3, 7, 11, 0.84);
+  padding: 3px 5px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #9fb4c4;
+}
+.player-photo-credit a { color: #c9dbea; text-decoration: underline; text-underline-offset: 2px; }
+.player-photo-credit a:hover { color: #35e6ff; }
 .lot-portrait-tag {
   position: absolute;
   left: 6px;

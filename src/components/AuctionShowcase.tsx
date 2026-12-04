@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Crown, Shield, Sparkles, X } from 'lucide-react'
-import { FRANCHISES } from '../data'
+import { FRANCHISES, getPlayerPhoto } from '../data'
 import { PortraitCanvas } from './PortraitCanvas'
 import { Avatar, Kicker, StatTile } from './ui'
 import { cx } from '../lib/utils'
@@ -53,21 +53,53 @@ interface LotHeroProps {
 }
 
 /**
- * Auction lot header with a generated stylized portrait and verified dataset
- * fields. The portrait is artwork, never a photograph of the real player.
+ * Real, freely licensed player photo when one is bundled. The image is
+ * explicitly credited and linked; it is not presented as IPL 2025 action.
+ */
+export function PlayerPhoto({ player, className, eager }: { player: AuctionPlayer; className?: string; eager?: boolean }) {
+  const photo = getPlayerPhoto(player.id)
+  if (!photo) return null
+  return (
+    <figure className={cx('player-photo', className)} onClick={(event) => event.stopPropagation()}>
+      <img
+        src={photo.src}
+        alt={`${player.name} — Wikimedia Commons photo`}
+        className="player-photo-img"
+        loading={eager ? 'eager' : 'lazy'}
+      />
+      <figcaption className="player-photo-credit">
+        <a href={photo.sourceUrl} target="_blank" rel="noreferrer" title={photo.title}>{photo.credit}</a>
+        <span aria-hidden="true"> · </span>
+        <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
+        {photo.year && <><span aria-hidden="true"> · </span><span>{photo.year}</span></>}
+      </figcaption>
+    </figure>
+  )
+}
+
+/**
+ * Auction lot header with a real licensed photo when available, otherwise a
+ * generated stylized portrait. Stats always come from the verified dataset.
  */
 export function LotHero({ player, accent = '#35e6ff', tiles, right, compact }: LotHeroProps) {
   const team = FRANCHISES.find((franchise) => franchise.code === player.teamCode)
+  const photo = getPlayerPhoto(player.id)
   const runs = player.stats.runs
   const wickets = player.stats.wickets
   const hasStats = runs !== undefined || wickets !== undefined
   return (
     <div className={cx('lot-hero', compact && 'is-compact')}>
       <div className="lot-portrait" style={{ '--team': accent } as CSSProperties}>
-        {team
-          ? <PortraitCanvas player={player} team={team} className="lot-portrait-canvas" />
-          : <Avatar name={player.name} size={148} accent={accent} />}
-        <span className="lot-portrait-tag">Generated artwork · not a photograph</span>
+        {photo ? (
+          <PlayerPhoto player={player} />
+        ) : (
+          <>
+            {team
+              ? <PortraitCanvas player={player} team={team} className="lot-portrait-canvas" />
+              : <Avatar name={player.name} size={148} accent={accent} />}
+            <span className="lot-portrait-tag">Generated artwork · not a photograph</span>
+          </>
+        )}
       </div>
 
       <div className="min-w-0 flex-1">
@@ -121,8 +153,9 @@ interface MarqueeRevealProps {
 }
 
 /**
- * Cinematic spotlight for marquee lots. This is an animated, generated
- * presentation — not real player footage or a photograph.
+ * Cinematic spotlight for marquee lots. Motion graphics are generated; when a
+ * freely licensed photo is bundled it is shown with credit, never as real
+ * broadcast footage.
  */
 export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
   const doneRef = useRef(onDone)
@@ -145,6 +178,7 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
     <AnimatePresence>
       {player && (() => {
         const team = FRANCHISES.find((franchise) => franchise.code === player.teamCode)
+        const photo = getPlayerPhoto(player.id)
         const primary = team?.colors.primary ?? '#35e6ff'
         const secondary = team?.colors.secondary ?? '#f5c451'
         return (
@@ -195,9 +229,13 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
                   animate={{ opacity: 1, x: 0, rotate: 0 }}
                   transition={{ delay: 0.12, type: 'spring', stiffness: 170, damping: 20 }}
                 >
-                  {team
-                    ? <PortraitCanvas player={player} team={team} className="marquee-portrait-canvas" />
-                    : <Avatar name={player.name} size={260} accent={primary} />}
+                  {photo ? (
+                    <PlayerPhoto player={player} eager />
+                  ) : team ? (
+                    <PortraitCanvas player={player} team={team} className="marquee-portrait-canvas" />
+                  ) : (
+                    <Avatar name={player.name} size={260} accent={primary} />
+                  )}
                   <div className="marquee-portrait-glow" />
                 </motion.div>
 
@@ -242,7 +280,9 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.5 }}
                   >
-                    Generated spotlight reel · not real footage or a photograph. Only verified top-five season totals are shown; unavailable stats stay blank.
+                    {photo
+                      ? 'Licensed photo via Wikimedia Commons with credit shown on the image. It may be from a different match or year than IPL 2025 and is not official broadcast footage. Only verified top-five season totals are shown; unavailable stats stay blank.'
+                      : 'Generated spotlight reel · not real footage. Only verified top-five season totals are shown; unavailable stats stay blank.'}
                   </motion.p>
                 </div>
               </div>

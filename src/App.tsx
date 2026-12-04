@@ -74,7 +74,7 @@ export default function App() {
       </StageBoundary>
       <footer className="relative z-10 border-t border-white/[0.06] px-4 py-6 text-center">
         <p className="mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
-          XI ARENA · {team ? `${team.name} · ` : ''}Verified IPL 2025 dataset · Rule-based analysis · No real-player photographs or invented statistics
+          XI ARENA · {team ? `${team.name} · ` : ''}Verified IPL 2025 dataset · Rule-based analysis · Photos credited · No invented statistics
         </p>
       </footer>
       <Toasts />
