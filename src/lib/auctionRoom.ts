@@ -3,7 +3,19 @@ import { FRANCHISES } from '../data'
 
 export type AuctionPlayer = Player & { teamCode: string }
 
-export const ROOM_VERSION = 1
+export type AuctionMode = 'mega' | 'mini'
+
+export const AUCTION_MODE_LABEL: Record<AuctionMode, string> = {
+  mega: 'Mega auction',
+  mini: 'Mini auction',
+}
+
+export const AUCTION_MODE_BLURB: Record<AuctionMode, string> = {
+  mega: 'Full reset. Every team starts with 0 players and bids from the complete IPL 2025 priced pool.',
+  mini: 'Retention room. Each team keeps its four highest-priced players, then bids on everyone else.',
+}
+
+export const ROOM_VERSION = 2
 export const ROOM_PURSE = 120
 export const ROOM_MIN_SQUAD = 11
 export const ROOM_MAX_SQUAD = 25
@@ -13,9 +25,41 @@ export const ROOM_MAX_TEAMS = 10
 export const ROOM_MIN_TEAMS = 2
 export const ROOM_LOT_MS = 12000
 export const ROOM_BID_EXTEND_MS = 4000
-export const ROOM_LOT_MAX_MS = 20000
+export const ROOM_LOT_MAX_MS = 24000
+export const ROOM_MARQUEE_LOT_MS = 16000
+export const ROOM_MINI_RETENTIONS = 4
 export const ROOM_MAX_NAME = 22
 export const ROOM_CODE_LENGTH = 6
+
+/**
+ * Presentation-only star list for the cinematic lot reveal.
+ * This is not a claim about the official IPL auction order or player rankings.
+ */
+export const ROOM_MARQUEE_IDS = new Set<string>([
+  'rcb-virat-kohli',
+  'mi-rohit-sharma',
+  'csk-dhoni',
+  'mi-jasprit-bumrah',
+  'mi-hardik-pandya',
+  'mi-suryakumar-yadav',
+  'gt-shubman-gill',
+  'gt-jos-buttler',
+  'gt-rashid-khan',
+  'srh-travis-head',
+  'srh-heinrich-klaasen',
+  'srh-pat-cummins',
+  'dc-mitchell-starc',
+  'rr-yashasvi-jaiswal',
+  'csk-ruturaj-gaikwad',
+  'lsg-rishabh-pant',
+  'dc-axar-patel',
+  'rr-sanju-samson',
+  'pbks-shreyas-iyer',
+])
+
+export function isMarqueePlayer(playerId: string): boolean {
+  return ROOM_MARQUEE_IDS.has(playerId)
+}
 
 const PLAYER_INDEX = new Map<string, AuctionPlayer>()
 for (const franchise of FRANCHISES) {
@@ -74,18 +118,50 @@ export function seededShuffle<T>(items: T[], seed: number): T[] {
 }
 
 /** All priced, active players ordered stars-first, then the rest. */
-export function makeAuctionPool(seed: number): AuctionPlayer[] {
+export function makeAuctionPool(seed: number, mode: AuctionMode = 'mega', excludedIds: Set<string> = new Set()): AuctionPlayer[] {
   const active = [...PLAYER_INDEX.values()].filter(
-    (player) => !player.isWithdrawn && priceOf(player.salary) !== null,
+    (player) => !player.isWithdrawn && priceOf(player.salary) !== null && !excludedIds.has(player.id),
   )
   const stars = active.filter((player) => (priceOf(player.salary) ?? 0) >= 8)
   const rest = active.filter((player) => (priceOf(player.salary) ?? 0) < 8)
+  if (mode === 'mini') {
+    // Retained players are already in the room; the rest are ordered like a short auction.
+    return [...seededShuffle(stars, seed + 31), ...seededShuffle(rest, seed + 47)]
+  }
   return [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
 }
 
 export function basePriceOf(player: AuctionPlayer): number {
   return Math.max(ROOM_MIN_PRICE, round2(priceOf(player.salary) ?? ROOM_MIN_PRICE))
 }
+
+/**
+ * Mini-auction retention rule used by this simulator: each franchise keeps its
+ * four highest-priced active players from the bundled IPL 2025 squad. This is a
+ * transparent app rule, not an official retention list.
+ */
+export function retentionFor(franchiseCode: string, mode: AuctionMode): RoomSquadEntry[] {
+  if (mode !== 'mini') return []
+  const franchise = FRANCHISES.find((candidate) => candidate.code === franchiseCode)
+  if (!franchise) return []
+  const active = franchise.players
+    .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null)
+    .map((player): AuctionPlayer => ({ ...player, teamCode: franchise.code }))
+    .sort((a, b) => basePriceOf(b) - basePriceOf(a) || a.name.localeCompare(b.name))
+  return active.slice(0, ROOM_MINI_RETENTIONS).map((player) => ({
+    playerId: player.id,
+    price: basePriceOf(player),
+  }))
+}
+
+export function retainedIdsFor(state: RoomState): Set<string> {
+  const ids = new Set<string>()
+  for (const team of state.teams) {
+    for (const entry of retentionFor(team.franchise, state.mode)) ids.add(entry.playerId)
+  }
+  return ids
+}
+
 
 export type RoomPhase = 'lobby' | 'live' | 'result' | 'finished'
 
@@ -124,6 +200,7 @@ export interface RoomState {
   phase: RoomPhase
   seq: number
   seed: number
+  mode: AuctionMode
   teams: RoomTeam[]
   index: number
   lot: RoomLot | null
@@ -167,6 +244,7 @@ export function createRoomState(
   hostId: string,
   hostName: string,
   franchise: string,
+  mode: AuctionMode = 'mega',
   now = Date.now(),
 ): RoomState {
   return {
@@ -176,6 +254,7 @@ export function createRoomState(
     phase: 'lobby',
     seq: 1,
     seed: 0,
+    mode,
     teams: [{
       id: hostId,
       name: hostName.trim().slice(0, ROOM_MAX_NAME) || 'Host',
@@ -233,13 +312,14 @@ export function bidProblem(state: RoomState, teamId: string, amount: number, now
 
 export function makeLot(player: AuctionPlayer, now: number): RoomLot {
   const base = basePriceOf(player)
+  const duration = isMarqueePlayer(player.id) ? ROOM_MARQUEE_LOT_MS : ROOM_LOT_MS
   return {
     playerId: player.id,
     base,
     current: base,
     leader: null,
     openedAt: now,
-    endsAt: now + ROOM_LOT_MS,
+    endsAt: now + duration,
   }
 }
 
@@ -343,12 +423,23 @@ export function applyRoomCommand(
         return failResult(state, command.teamId, `A room can hold at most ${ROOM_MAX_TEAMS} teams.`)
       }
       const seed = (Math.floor(now) % 2147483646) + 1
-      const pool = makeAuctionPool(seed)
+      const retained = new Map(state.teams.map((team) => [team.id, retentionFor(team.franchise, state.mode)]))
+      const excluded = new Set<string>()
+      for (const entries of retained.values()) {
+        for (const entry of entries) excluded.add(entry.playerId)
+      }
+      const pool = makeAuctionPool(seed, state.mode, excluded)
       if (pool.length === 0) return failResult(state, command.teamId, 'No priced players are available in the dataset.')
+      const teams = state.teams.map((team) => {
+        const squad = retained.get(team.id) ?? []
+        const spent = squad.reduce((total, entry) => total + entry.price, 0)
+        return { ...team, purse: round2(ROOM_PURSE - spent), squad }
+      })
       const next = touch({
         ...state,
         phase: 'live',
         seed,
+        teams,
         index: 0,
         lot: makeLot(pool[0], now),
         lastResult: null,
@@ -386,7 +477,7 @@ export function applyRoomCommand(
     case 'next': {
       if (!isHost(state, command.teamId)) return failResult(state, command.teamId, 'Only the host can open the next lot.')
       if (state.phase !== 'result') return failResult(state, command.teamId, 'Close the current lot first.')
-      const pool = makeAuctionPool(state.seed)
+      const pool = makeAuctionPool(state.seed, state.mode, retainedIdsFor(state))
       const nextIndex = state.index + 1
       if (nextIndex >= pool.length) {
         return { state: touch({ ...state, phase: 'finished', lot: null, lastResult: null }, now), events: [], changed: true }

@@ -7,9 +7,11 @@ import {
 import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { cx } from '../lib/utils'
-import { Avatar, EmptyState, Kicker, Meter, RoleBadge, StatTile } from './ui'
+import { Avatar, EmptyState, Kicker, Meter, StatTile } from './ui'
+import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
 import {
   applyRoomCommand,
+  AUCTION_MODE_LABEL,
   bidProblem,
   commandTopic,
   createRoomState,
@@ -17,10 +19,12 @@ import {
   eventTopic,
   finalizeExpired,
   getAuctionPlayer,
+  isMarqueePlayer,
   makeAuctionPool,
   makeClientId,
   makeRoomCode,
   money,
+  retainedIdsFor,
   ROOM_LOT_MAX_MS,
   ROOM_MAX_NAME,
   ROOM_MAX_OVERSEAS,
@@ -28,6 +32,7 @@ import {
   ROOM_MAX_TEAMS,
   ROOM_MIN_SQUAD,
   ROOM_MIN_TEAMS,
+  ROOM_MINI_RETENTIONS,
   ROOM_PURSE,
   ROOM_VERSION,
   stateTopic,
@@ -36,7 +41,7 @@ import {
   teamRoleCount,
   teamScore,
 } from '../lib/auctionRoom'
-import type { RoomCommand, RoomState, RoomTeam } from '../lib/auctionRoom'
+import type { AuctionMode, AuctionPlayer, RoomCommand, RoomState, RoomTeam } from '../lib/auctionRoom'
 
 const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt'
 const ROOM_CODE_PATTERN = /^[A-Z2-9]{6}$/
@@ -66,6 +71,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const [entryTab, setEntryTab] = useState<'create' | 'join'>(initialRoomCode ? 'join' : 'create')
   const [name, setName] = useState('')
   const [franchise, setFranchise] = useState(FRANCHISES[0].code)
+  const [mode, setMode] = useState<AuctionMode>('mega')
   const [joinCode, setJoinCode] = useState(initialRoomCode.toUpperCase())
   const [roomCode, setRoomCode] = useState('')
   const [room, setRoom] = useState<RoomState | null>(null)
@@ -75,6 +81,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const [lastStateAt, setLastStateAt] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [bidPending, setBidPending] = useState(false)
+  const [marquee, setMarquee] = useState<AuctionPlayer | null>(null)
 
   const clientRef = useRef<MqttClient | null>(null)
   const roomRef = useRef<RoomState | null>(null)
@@ -85,6 +92,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const offsetRef = useRef(0)
   const joinedRef = useRef(false)
   const lastHeartbeatRef = useRef(0)
+  const lastMarqueeKey = useRef('')
 
   useEffect(() => {
     codeRef.current = roomCode
@@ -188,6 +196,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     setSearchExpired(false)
     setLastStateAt(0)
     setBidPending(false)
+    setMarquee(null)
+    lastMarqueeKey.current = ''
   }
 
   function createRoom() {
@@ -198,7 +208,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     }
     const code = makeRoomCode()
     const hostId = makeClientId()
-    const state = createRoomState(code, hostId, cleanName, franchise)
+    const state = createRoomState(code, hostId, cleanName, franchise, mode)
     hostRef.current = true
     joinedRef.current = true
     roomRef.current = state
@@ -412,7 +422,26 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     if (free) setFranchise(free.code)
   }, [room, isParticipant, franchise])
 
-  const pool = useMemo(() => (room?.seed ? makeAuctionPool(room.seed) : []), [room?.seed])
+  // Cinematic spotlight when a marquee lot opens. The animation is generated
+  // artwork, not real footage, and can be skipped by tapping or pressing Esc.
+  useEffect(() => {
+    if (!room || room.phase !== 'live' || !room.lot) return
+    const player = getAuctionPlayer(room.lot.playerId)
+    if (!player || !isMarqueePlayer(player.id)) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const key = `${room.lot.openedAt}:${player.id}`
+    if (lastMarqueeKey.current === key) return
+    const elapsed = Date.now() + (hostRef.current ? 0 : offsetRef.current) - room.lot.openedAt
+    if (elapsed > 5000) return
+    lastMarqueeKey.current = key
+    setMarquee(player)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.lot?.openedAt, room?.lot?.playerId, room?.phase])
+
+  const pool = useMemo(
+    () => (room?.seed ? makeAuctionPool(room.seed, room.mode, retainedIdsFor(room)) : []),
+    [room?.seed, room?.mode, room?.teams],
+  )
   const myTeam = room && me ? room.teams.find((team) => team.id === me.id) : undefined
   const currentLotPlayer = room?.lot ? getAuctionPlayer(room.lot.playerId) : undefined
   const currentBid = room?.lot ? currentBidOf(room.lot) : 0
@@ -481,6 +510,15 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             <FranchisePicker value={franchise} onChange={setFranchise} />
           </div>
 
+          {entryTab === 'create' && (
+            <div className="mt-5">
+              <span className="mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Auction type</span>
+              <div className="mt-2">
+                <AuctionModePicker value={mode} onChange={setMode} />
+              </div>
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {entryTab === 'create' ? (
               <button className="btn btn-primary" onClick={createRoom}><Plus size={14} /> Create room</button>
@@ -494,10 +532,10 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
         <div className="glass rounded-2xl p-6">
           <Kicker>How the room works</Kicker>
           <div className="mt-4 space-y-3 text-[12px] leading-relaxed text-slate-400">
-            <Rule n="1" text="The host creates a room and shares the six-character code or invite link." />
+            <Rule n="1" text="The host creates a room, chooses Mega or Mini, and shares the six-character code or invite link." />
             <Rule n="2" text="Friends join from their own devices, pick an unused franchise and enter the lobby." />
             <Rule n="3" text="Each team starts with ₹120 Cr. Bids are live, and every bid adds four seconds when the clock is under four seconds." />
-            <Rule n="4" text="The host starts the auction and opens each lot. Squads follow the 25-player and 8-overseas limits." />
+            <Rule n="4" text="Mega starts every squad at zero players. Mini keeps each franchise's four highest-priced players, then auctions the rest. Both modes use the 25-player and 8-overseas limits." />
           </div>
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
             <Shield size={14} className="mb-2 text-cyan-300" />
@@ -562,7 +600,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
           </div>
 
           <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
-            Host: <span className="text-slate-200">{host?.name ?? 'Unknown'}</span> · {room.teams.length}/{ROOM_MAX_TEAMS} teams in the lobby
+            Host: <span className="text-slate-200">{host?.name ?? 'Unknown'}</span> · {room.teams.length}/{ROOM_MAX_TEAMS} teams in the lobby · {AUCTION_MODE_LABEL[room.mode]}
             {room.phase === 'lobby' ? '' : ' · auction already started'}.
           </p>
 
@@ -615,6 +653,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <span className="chip"><Users size={11} /> {room.teams.length}/{ROOM_MAX_TEAMS} teams</span>
+              <span className="chip"><Crown size={11} /> {AUCTION_MODE_LABEL[room.mode]}</span>
               <span className={cx('chip', relay === 'live' ? 'text-emerald-300' : 'text-amber-300')}>
                 {relay === 'live' ? <Wifi size={11} /> : <WifiOff size={11} />} {relayLabel(relay)}
               </span>
@@ -622,6 +661,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
           </div>
           <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
             Send the code or invite link to your friends. They can join from any device on this site. The room supports {ROOM_MIN_TEAMS}–{ROOM_MAX_TEAMS} teams; every team gets ₹{ROOM_PURSE} Cr and the same 25-player / {ROOM_MAX_OVERSEAS}-overseas limits.
+            {room.mode === 'mini' && <> Mini mode retains the four highest-priced players from each franchise before the first lot.</>}
           </p>
         </div>
 
@@ -658,12 +698,14 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
               <>
                 <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
                   {canStart
-                    ? 'Everyone in the lobby will build a squad from the same 227-player pool. You control the hammer.'
+                    ? room.mode === 'mini'
+                      ? `Everyone builds from the same 2025 pool after each franchise retains its four highest-priced players. ${ROOM_MINI_RETENTIONS} retained players per team, then live bidding.`
+                      : 'Everyone in the lobby builds from the same 2025 priced player pool. Every team starts with zero players.'
                     : 'Invite at least one friend before starting. For a quick game against the computer, use Solo vs AI.'}
                 </p>
                 <div className="mt-5 grid grid-cols-2 gap-2">
                   <StatTile label="Teams" value={room.teams.length} />
-                  <StatTile label="Purse" value={`₹${ROOM_PURSE} Cr`} />
+                  <StatTile label="Mode" value={AUCTION_MODE_LABEL[room.mode]} />
                 </div>
                 <button className="btn btn-primary mt-5 w-full" disabled={!canStart} onClick={() => runCommand({ type: 'start', teamId: room.hostId })}>
                   <Gavel size={14} /> Start live auction
@@ -776,31 +818,26 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
           {lotOpen && room.lot && currentLotPlayer && (
             <div className="glass relative overflow-hidden rounded-2xl p-5">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-40" style={{ background: `radial-gradient(ellipse at 20% 0%, ${leaderTeam ? franchiseOf(leaderTeam.franchise)?.colors.primary ?? '#35e6ff' : '#35e6ff'}55, transparent 65%)` }} />
-              <div className="relative flex flex-wrap items-center gap-4">
-                <Avatar name={currentLotPlayer.name} size={64} accent={leaderTeam ? franchiseOf(leaderTeam.franchise)?.colors.primary : undefined} />
-                <div className="min-w-0 flex-1">
-                  <Kicker>On the block</Kicker>
-                  <div className="display mt-1 text-2xl font-bold text-white">{currentLotPlayer.name}</div>
-                  <div className="mono mt-1 text-[10px] text-slate-500">{currentLotPlayer.teamCode} · {currentLotPlayer.role}{currentLotPlayer.isOverseas ? ' · Overseas' : ''}</div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <RoleBadge role={currentLotPlayer.role} />
-                    {currentLotPlayer.isOverseas && <span className="chip">Overseas</span>}
-                    <span className="chip">Base {money(room.lot.base)}</span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Time left</div>
-                  <div className={cx('display text-3xl font-black', remainingMs < 4000 ? 'text-amber-300' : 'text-white')}>{Math.max(0, remainingSeconds)}s</div>
-                </div>
+              <div className="relative">
+                <LotHero
+                  player={currentLotPlayer}
+                  accent={leaderTeam ? franchiseOf(leaderTeam.franchise)?.colors.primary : franchiseOf(currentLotPlayer.teamCode)?.colors.primary}
+                  tiles={[
+                    { label: 'Base price', value: money(room.lot.base) },
+                    { label: 'Current bid', value: money(room.lot.leader ? room.lot.current : room.lot.base), tone: '#f5c451' },
+                    { label: 'Leader', value: leaderTeam?.name ?? (iAmLeader ? 'You' : 'No bids') },
+                  ]}
+                  right={(
+                    <div className="text-right">
+                      <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Time left</div>
+                      <div className={cx('display text-3xl font-black', remainingMs < 4000 ? 'text-amber-300' : 'text-white')}>{Math.max(0, remainingSeconds)}s</div>
+                      <div className="mono mt-1 text-[8px] uppercase tracking-[0.14em] text-slate-500">{AUCTION_MODE_LABEL[room.mode]}</div>
+                    </div>
+                  )}
+                />
               </div>
 
               <div className="relative mt-4"><Meter value={timerPct} color={remainingMs < 4000 ? '#f5c451' : undefined} /></div>
-
-              <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <StatTile label="Base price" value={money(room.lot.base)} />
-                <StatTile label="Current bid" value={money(room.lot.leader ? room.lot.current : room.lot.base)} tone="#f5c451" />
-                <StatTile label="Leader" value={leaderTeam?.name ?? (iAmLeader ? 'You' : 'No bids')} />
-              </div>
 
               <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
                 <button
@@ -928,6 +965,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
           )}
         </div>
       </div>
+
+      <MarqueeReveal player={marquee} onDone={() => setMarquee(null)} />
     </div>
   )
 }

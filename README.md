@@ -46,7 +46,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 | 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
 | 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
 | 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, saved teams, data management) |
-| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/lib/auctionRoom.ts` (room engine and MQTT topics) |
+| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/components/AuctionShowcase.tsx` (mode picker, lot hero, marquee reveal), `src/lib/auctionRoom.ts` (room engine, modes, retention and MQTT topics) |
 
 `src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
 
@@ -57,10 +57,13 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 ### Play with friends
 
 1. Open **Auction → Play with friends**, enter a display name and choose a franchise.
-2. Create a room. Share the six-character code or the copyable invite link.
+2. Choose **Mega auction** or **Mini auction**, then create the room. Share the six-character code or the copyable invite link.
 3. Friends open the site on their own phone or laptop, join with the code, pick an unused franchise and wait in the lobby.
 4. The host starts the auction and controls the hammer. Everyone can bid from their own device.
+5. Every lot shows a role card, styles, base price and the verified season totals that exist for that player. Big-name lots open with a short animated spotlight reel that anyone can skip.
 
+- **Mega auction** — every squad starts at zero players and the complete IPL 2025 priced pool is available.
+- **Mini auction** — a transparent simulator rule retains each franchise's four highest-priced active players, deducts their salaries from its purse and removes them from the pool. This is an app rule, not an official retention list.
 - 2–10 teams, one IPL franchise each, ₹120 Cr purse per team.
 - 25-player squads, maximum 8 overseas players and a minimum-price reserve for a legal 11-player squad.
 - Live bid log, purse and squad panels, role-balance grades and a final room table.
@@ -69,9 +72,13 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 
 ### Solo vs AI
 
-The same auction rules run locally against AI franchises, with pass/simulate controls and no network connection.
+The same mega/mini rules run locally against AI franchises, with pass/simulate controls and no network connection.
 
 Base prices are derived from the published 2025 salary field in the bundled dataset. The auction is a simulation, not the official IPL auction.
+
+### Marquee spotlights
+
+Marquee lots use generated stylized portrait artwork and motion graphics — never real photographs, real player footage or copyrighted broadcast clips. The spotlight is presentation-only: the marquee list is curated for drama and does not claim to match the official auction order or rankings. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
 
 ---
 
@@ -117,7 +124,8 @@ To add a future season, replace `src/data/ipl2025.json` with a file following th
 - `npm run build` — production bundle succeeds (3D and chart chunks split via `manualChunks`)
 - Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
 - Auction simulation — 2-team, 5-team and 10-team rooms keep every franchise within the ₹120 Cr purse, 25-player squad and 8-overseas limits while building legal, role-balanced squads
+- Auction modes — engine checks confirm mega starts every squad at zero with the full 227-player priced pool, mini retains four players per franchise, deducts salaries and excludes retained players; marquee lots get the longer reveal clock
 - Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
 - Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
-- Browser smoke test — two separate Chrome clients created and joined a room, started the auction, bid, sold a lot and rendered the result with no runtime exceptions
+- Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions
 - Tailwind v4 important-modifier syntax verified in the generated CSS

@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
-import { Gavel, RotateCcw, Shield, Sparkles, Users, Wallet, X, Check } from 'lucide-react'
+import { Check, Gavel, RotateCcw, Shield, Sparkles, Users, Wallet, X } from 'lucide-react'
 import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
 import type { Franchise, Player } from '../types'
 import { cx, hashString } from '../lib/utils'
-import { Avatar, EmptyState, Kicker, Meter, RoleBadge, StatTile } from './ui'
+import { Avatar, EmptyState, Kicker, Meter, StatTile } from './ui'
+import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
+import { AUCTION_MODE_LABEL, getAuctionPlayer, isMarqueePlayer, retentionFor } from '../lib/auctionRoom'
+import type { AuctionMode } from '../lib/auctionRoom'
 
 type AuctionPlayer = Player & { teamCode: string }
 
@@ -181,6 +184,8 @@ export function AuctionRoom() {
   const [started, setStarted] = useState(false)
   const [finished, setFinished] = useState(false)
   const [teamCount, setTeamCount] = useState(MAX_TEAMS)
+  const [mode, setMode] = useState<AuctionMode>('mega')
+  const [marquee, setMarquee] = useState<AuctionPlayer | null>(null)
   const [myTeamCode, setMyTeamCode] = useState(team?.code ?? FRANCHISES[0].code)
   const [teams, setTeams] = useState<AuctionTeam[]>([])
   const [pool, setPool] = useState<AuctionPlayer[]>([])
@@ -197,27 +202,49 @@ export function AuctionRoom() {
     const user = FRANCHISES.find((franchise) => franchise.code === myTeamCode) ?? FRANCHISES[0]
     const others = FRANCHISES.filter((franchise) => franchise.code !== user.code).slice(0, teamCount - 1)
     const selected = [user, ...others]
+    const retainedIds = new Set<string>()
+    const retainedByTeam = new Map<string, SquadEntry[]>()
+
+    for (const franchise of selected) {
+      const retained = mode === 'mini'
+        ? retentionFor(franchise.code, mode)
+            .map((entry) => {
+              const player = getAuctionPlayer(entry.playerId)
+              return player ? { player, price: entry.price } : null
+            })
+            .filter((entry): entry is SquadEntry => Boolean(entry))
+        : []
+      for (const entry of retained) retainedIds.add(entry.player.id)
+      retainedByTeam.set(franchise.code, retained)
+    }
+
     const activePlayers = FRANCHISES
       .flatMap((franchise) => franchise.players.map((player) => ({ ...player, teamCode: franchise.code })))
-      .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null)
+      .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null && !retainedIds.has(player.id))
 
     const seed = (Date.now() % 100000) + 1
     const stars = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) >= 8)
     const rest = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) < 8)
     const orderedPool = [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
 
-    setTeams(selected.map((franchise) => ({
-      code: franchise.code,
-      name: franchise.name,
-      short: franchise.short,
-      colors: franchise.colors,
-      purse: PURSE,
-      squad: [],
-      isUser: franchise.code === user.code,
-    })))
+    setTeams(selected.map((franchise) => {
+      const retained = retainedByTeam.get(franchise.code) ?? []
+      const spent = retained.reduce((total, entry) => total + entry.price, 0)
+      return {
+        code: franchise.code,
+        name: franchise.name,
+        short: franchise.short,
+        colors: franchise.colors,
+        purse: round2(PURSE - spent),
+        squad: retained,
+        isUser: franchise.code === user.code,
+      }
+    }))
     setPool(orderedPool)
     setIndex(0)
-    setLot(makeLot(orderedPool[0]))
+    const first = orderedPool[0]
+    setLot(first ? makeLot(first) : null)
+    setMarquee(first && isMarqueePlayer(first.id) ? first : null)
     setLog([])
     setFinished(false)
     setStarted(true)
@@ -231,6 +258,7 @@ export function AuctionRoom() {
     setIndex(0)
     setLot(null)
     setLog([])
+    setMarquee(null)
   }
 
   function advanceAuction() {
@@ -241,8 +269,10 @@ export function AuctionRoom() {
       setFinished(true)
       return
     }
+    const nextPlayer = pool[next]
     setIndex(next)
-    setLot(makeLot(pool[next]))
+    setLot(makeLot(nextPlayer))
+    setMarquee(isMarqueePlayer(nextPlayer.id) ? nextPlayer : null)
   }
 
   function finalizeSale(teamCode: string | null, amount: number) {
@@ -354,6 +384,7 @@ export function AuctionRoom() {
     setIndex(cursor)
     setLot(null)
     setFinished(true)
+    setMarquee(null)
     notify('The remaining lots were simulated to completion.', 'success')
   }
 
@@ -386,6 +417,11 @@ export function AuctionRoom() {
             </label>
           </div>
 
+          <div className="mt-5">
+            <span className="mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Auction type</span>
+            <div className="mt-2"><AuctionModePicker value={mode} onChange={setMode} /></div>
+          </div>
+
           <div className="mt-5 grid grid-cols-3 gap-2">
             <StatTile label="Purse" value={`₹${PURSE} Cr`} />
             <StatTile label="Squad cap" value={String(MAX_SQUAD)} />
@@ -394,7 +430,7 @@ export function AuctionRoom() {
 
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
             <Sparkles size={14} className="mb-2 text-cyan-300" />
-            Base prices use the published 2025 salary in the bundled dataset. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
+            Mega starts every team at zero players with the full 2025 priced pool. Mini keeps the four highest-priced players from each franchise and deducts their salaries before bidding. Base prices use the published 2025 salary in the bundled dataset. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
           </div>
 
           <button className="btn btn-primary mt-5" onClick={startAuction}><Gavel size={14} /> Start auction</button>
@@ -419,7 +455,7 @@ export function AuctionRoom() {
             ))}
           </div>
           <p className="mono mt-4 text-[9px] leading-relaxed text-slate-600">
-            All 10 franchises in the bundled IPL 2025 dataset are eligible. Reduce the room size if you want a faster auction. This is a simulation, not the official IPL auction.
+            {AUCTION_MODE_LABEL[mode]} · {mode === 'mini' ? 'each team keeps its four highest-priced players' : 'every team starts with an empty squad'} · all 10 franchises in the bundled IPL 2025 dataset are eligible. Reduce the room size if you want a faster auction. This is a simulation, not the official IPL auction.
           </p>
         </div>
       </div>
@@ -427,7 +463,7 @@ export function AuctionRoom() {
   }
 
   if (finished) {
-    return <AuctionResults teams={teams} log={log} onRestart={resetAuction} />
+    return <AuctionResults teams={teams} log={log} mode={mode} onRestart={resetAuction} />
   }
 
   const me = teams.find((candidate) => candidate.isUser)
@@ -440,7 +476,7 @@ export function AuctionRoom() {
     <div className="space-y-5">
       <div className="glass flex flex-wrap items-center gap-4 rounded-2xl p-4">
         <div className="min-w-[150px]">
-          <Kicker>Live auction</Kicker>
+          <Kicker>{AUCTION_MODE_LABEL[mode]} · Live auction</Kicker>
           <div className="display mt-1 text-xl font-bold text-white">Lot {Math.min(index + 1, pool.length)} <span className="text-slate-600">/ {pool.length}</span></div>
         </div>
         <div className="min-w-[180px] flex-1">
@@ -458,24 +494,23 @@ export function AuctionRoom() {
           {lot && (
             <div className="glass relative overflow-hidden rounded-2xl p-5">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-40" style={{ background: `radial-gradient(ellipse at 20% 0%, ${leaderTeam?.colors.primary ?? '#35e6ff'}55, transparent 65%)` }} />
-              <div className="relative flex flex-wrap items-center gap-4">
-                <Avatar name={lot.player.name} size={64} accent={leaderTeam?.colors.primary ?? '#35e6ff'} />
-                <div className="min-w-0 flex-1">
-                  <Kicker>On the block</Kicker>
-                  <div className="display mt-1 text-2xl font-bold text-white">{lot.player.name}</div>
-                  <div className="mono mt-1 text-[10px] text-slate-500">{lot.player.teamCode} · {lot.player.role}{lot.player.isOverseas ? ' · Overseas' : ''}</div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <RoleBadge role={lot.player.role} />
-                    {lot.player.isOverseas && <span className="chip">Overseas</span>}
-                    <span className="chip">Base {money(lot.base)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <StatTile label="Base price" value={money(lot.base)} />
-                <StatTile label="Current bid" value={money(lot.current)} tone="#f5c451" />
-                <StatTile label="Leader" value={leaderTeam?.short ?? 'No bids'} />
+              <div className="relative">
+                <LotHero
+                  player={lot.player}
+                  accent={leaderTeam?.colors.primary ?? '#35e6ff'}
+                  tiles={[
+                    { label: 'Base price', value: money(lot.base) },
+                    { label: 'Current bid', value: money(lot.current), tone: '#f5c451' },
+                    { label: 'Leader', value: leaderTeam?.short ?? 'No bids' },
+                  ]}
+                  right={(
+                    <div className="text-right">
+                      <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Lot</div>
+                      <div className="display text-2xl font-black text-white">{Math.min(index + 1, pool.length)}</div>
+                      <div className="mono mt-1 text-[8px] uppercase tracking-[0.14em] text-slate-500">{AUCTION_MODE_LABEL[mode]}</div>
+                    </div>
+                  )}
+                />
               </div>
 
               <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
@@ -596,11 +631,13 @@ export function AuctionRoom() {
           )}
         </div>
       </div>
+
+      <MarqueeReveal player={marquee} onDone={() => setMarquee(null)} />
     </div>
   )
 }
 
-function AuctionResults({ teams, log, onRestart }: { teams: AuctionTeam[]; log: LogEntry[]; onRestart: () => void }) {
+function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[]; log: LogEntry[]; mode: AuctionMode; onRestart: () => void }) {
   const me = teams.find((candidate) => candidate.isUser)
   if (!me) {
     return <EmptyState title="No auction data" message="Start a new auction to create a room." action={<button className="btn btn-sm" onClick={onRestart}>New auction</button>} />
@@ -637,7 +674,7 @@ function AuctionResults({ teams, log, onRestart }: { teams: AuctionTeam[]; log: 
             <Kicker>Auction complete</Kicker>
             <div className="display mt-1 text-2xl font-bold text-white">{me.name}</div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              {me.squad.length} players · {money(spent)} spent · {money(me.purse)} left · {overseas} overseas. Grade is a transparent role-balance heuristic, not a prediction.
+              {AUCTION_MODE_LABEL[mode]} · {me.squad.length} players · {money(spent)} spent · {money(me.purse)} left · {overseas} overseas. Grade is a transparent role-balance heuristic, not a prediction.
             </p>
           </div>
           <div className="flex gap-2">
