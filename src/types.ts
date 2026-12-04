@@ -1,6 +1,6 @@
 export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper'
 export type Phase = 'powerplay' | 'middle' | 'death'
-export type Stage = 'teams' | 'squad' | 'xi' | 'tactics' | 'analysis' | 'reveal' | 'poster' | 'lab'
+export type Stage = 'teams' | 'squad' | 'xi' | 'tactics' | 'analysis' | 'reveal' | 'poster' | 'lab' | 'auction'
 
 export interface PlayerStats {
   runs?: number

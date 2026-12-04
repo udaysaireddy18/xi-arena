@@ -42,9 +42,13 @@ interface ArenaContextValue extends ArenaState {
 
 const ArenaContext = createContext<ArenaContextValue | null>(null)
 
+function initialStage(): Stage {
+  return /^#room=[A-Z2-9]{6}$/i.test(window.location.hash) ? 'auction' : 'teams'
+}
+
 export function ArenaProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ArenaState>(() => loadState())
-  const [stage, setStage] = useState<Stage>('teams')
+  const [stage, setStage] = useState<Stage>(initialStage)
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastId = useRef(0)
   const importedHash = useRef<string | null>(null)
@@ -55,6 +59,10 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const hash = window.location.hash
+    if (/^#room=[A-Z2-9]{6}$/i.test(hash)) {
+      setStage('auction')
+      return
+    }
     if (!hash.startsWith('#team=') || importedHash.current === hash) return
     importedHash.current = hash
     const shared = decodeTeam(hash)

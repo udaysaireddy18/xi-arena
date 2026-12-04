@@ -11,6 +11,7 @@ import { TacticalBuilder } from './pages/TacticalBuilder'
 import { TeamAnalyzer } from './pages/TeamAnalyzer'
 import { PosterGenerator } from './pages/PosterGenerator'
 import { AdvancedLab } from './pages/AdvancedLab'
+import { AuctionArena } from './pages/AuctionArena'
 import type { Stage } from './types'
 
 const StadiumReveal = lazy(() => import('./pages/StadiumReveal').then((m) => ({ default: m.StadiumReveal })))
@@ -44,6 +45,7 @@ function StageView({ stage }: { stage: Stage }) {
     case 'reveal': return <StadiumReveal />
     case 'poster': return <PosterGenerator />
     case 'lab': return <AdvancedLab />
+    case 'auction': return <AuctionArena />
   }
 }
 

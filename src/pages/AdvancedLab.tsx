@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowRightLeft, Database, Gavel, Save, Trash2, Users } from 'lucide-react'
+import { ArrowRightLeft, Database, Save, Trash2, Users } from 'lucide-react'
 import { DATASET, FRANCHISES, getPlayer, getPlayers } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { analyseXI } from '../lib/analysis'
@@ -8,14 +8,13 @@ import { shareUrl } from '../lib/share'
 import { compactNumber, cx, formatSalary } from '../lib/utils'
 import type { CSSProperties, ReactNode } from 'react'
 import { Breadcrumb } from '../components/Navigation'
-import { AuctionRoom } from '../components/AuctionRoom'
 import { EmptyState, Kicker, SectionHeader } from '../components/ui'
 
-type Tab = 'clash' | 'auction' | 'saved' | 'data'
+type Tab = 'clash' | 'saved' | 'data'
 
 export function AdvancedLab() {
   const { team, selectedPlayers, savedTeams, saveCurrentTeam, loadSavedTeam, deleteSavedTeam, teamName, notify, setStage } = useArena()
-  const [tab, setTab] = useState<Tab>('auction')
+  const [tab, setTab] = useState<Tab>('clash')
 
   return (
     <div className="mx-auto max-w-[1500px] px-4 pb-20 pt-8 sm:px-6" style={{ '--team': team?.colors.primary ?? '#35e6ff', '--team-2': team?.colors.secondary ?? '#f5c451' } as CSSProperties}>
@@ -25,7 +24,6 @@ export function AdvancedLab() {
       <div className="glass mb-5 flex flex-wrap gap-2 rounded-2xl p-3">
         {([
           ['clash', 'Dream XI vs Dream XI', <ArrowRightLeft size={13} />],
-          ['auction', '10-team auction', <Gavel size={13} />],
           ['saved', 'Saved combinations', <Save size={13} />],
           ['data', 'Data management', <Database size={13} />],
         ] as Array<[Tab, string, ReactNode]>).map(([id, label, icon]) => (
@@ -34,7 +32,6 @@ export function AdvancedLab() {
       </div>
 
       {tab === 'clash' && <ClashLab savedTeams={savedTeams} currentPlayers={selectedPlayers} currentName={teamName} onSave={saveCurrentTeam} onBuild={() => setStage('xi')} />}
-      {tab === 'auction' && <AuctionRoom />}
       {tab === 'saved' && (
         <div className="glass rounded-2xl p-5">
           <Kicker>Locally saved teams</Kicker>

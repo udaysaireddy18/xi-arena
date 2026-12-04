@@ -4,6 +4,8 @@
 
 A fully interactive IPL Dream Playing XI creator built with React 19, TypeScript, Vite 7, Tailwind CSS 4, React Three Fiber, GSAP, Framer Motion, Recharts and Lucide React.
 
+The app has two primary destinations: **Franchises** (squad, XI, tactics, analysis, stadium reveal, poster and Advanced Lab) and **Auction** (live rooms with friends or a solo draft against AI franchises).
+
 The bundled dataset is a **verified IPL 2025 season dataset** — not live data. Squad membership, nationality, styles and salaries come from Wikipedia's 2025 franchise season squad tables (which cite ESPNcricinfo). Playing roles come from archived ESPNcricinfo squad pages. Only the published top-five season run and wicket totals are included; every other statistical field is intentionally left as `—` rather than estimated. No real-player photographs or official logos are bundled: list avatars are labelled initials, reveal portraits are clearly-labelled stylized placeholder artwork, and team marks are text monograms.
 
 ---
@@ -43,9 +45,33 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 | 7–8 | 3D stadium & cinematic reveal | `src/three/StadiumElements.tsx`, `src/three/StadiumScene.tsx`, `src/pages/StadiumReveal.tsx`, `src/lib/portrait.ts`, `src/components/PortraitCanvas.tsx` |
 | 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
 | 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
-| 11 | Advanced lab | `src/pages/AdvancedLab.tsx`, `src/components/AuctionRoom.tsx` (Dream XI vs Dream XI, 10-team auction room, saved teams, data management) |
+| 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, saved teams, data management) |
+| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/lib/auctionRoom.ts` (room engine and MQTT topics) |
 
 `src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
+
+---
+
+## Auction modes
+
+### Play with friends
+
+1. Open **Auction → Play with friends**, enter a display name and choose a franchise.
+2. Create a room. Share the six-character code or the copyable invite link.
+3. Friends open the site on their own phone or laptop, join with the code, pick an unused franchise and wait in the lobby.
+4. The host starts the auction and controls the hammer. Everyone can bid from their own device.
+
+- 2–10 teams, one IPL franchise each, ₹120 Cr purse per team.
+- 25-player squads, maximum 8 overseas players and a minimum-price reserve for a legal 11-player squad.
+- Live bid log, purse and squad panels, role-balance grades and a final room table.
+- Room state is owned by the host's tab and relayed over the free public `wss://broker.emqx.io:8084/mqtt` MQTT broker. No account, server or payment is required.
+- Room codes are shared secrets on a public broker: share them privately. Closing the host tab ends the room.
+
+### Solo vs AI
+
+The same auction rules run locally against AI franchises, with pass/simulate controls and no network connection.
+
+Base prices are derived from the published 2025 salary field in the bundled dataset. The auction is a simulation, not the official IPL auction.
 
 ---
 
@@ -68,7 +94,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 - ESPNcricinfo — IPL 2025 series squads, archived via Wayback Machine (playing roles and pace/spin classification)
 - Wikipedia — 2025 Indian Premier League, Statistics and awards (top-five runs and wickets)
 
-Retrieved 2026-11-29. See the **Data integrity** panel on the franchise page or the **Data management** tab in the Lab for source links and the full disclaimer.
+Retrieved 2026-11-29. See the **Data integrity** panel on the franchise page or the **Data management** tab in the Advanced Lab for source links and the full disclaimer.
 
 To add a future season, replace `src/data/ipl2025.json` with a file following the same schema and update the import in `src/data/index.ts`. Never add players, photos or statistics without a verified source and season label.
 
@@ -91,4 +117,7 @@ To add a future season, replace `src/data/ipl2025.json` with a file following th
 - `npm run build` — production bundle succeeds (3D and chart chunks split via `manualChunks`)
 - Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
 - Auction simulation — 2-team, 5-team and 10-team rooms keep every franchise within the ₹120 Cr purse, 25-player squad and 8-overseas limits while building legal, role-balanced squads
+- Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
+- Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
+- Browser smoke test — two separate Chrome clients created and joined a room, started the auction, bid, sold a lot and rendered the result with no runtime exceptions
 - Tailwind v4 important-modifier syntax verified in the generated CSS
