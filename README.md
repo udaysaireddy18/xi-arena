@@ -132,4 +132,5 @@ To refresh or extend the player photos, run `node scripts/fetch-player-photos.mj
 - Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
 - Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions
 - Player photos - 92 locally bundled Wikimedia Commons images load across squad cards, player profiles, XI, tactics, results, auction lots and the marquee spotlight with author, license and source attribution; players without a free photo fall back to initials or generated artwork
+- Live deployment (2026-12-05) - production bundle on `arena11.udaysaireddy.dev` served all 13 sampled Mumbai Indians squad photos and the profile photo with attribution in headless Chrome on desktop and mobile widths, with no runtime errors
 - Tailwind v4 important-modifier syntax verified in the generated CSS
