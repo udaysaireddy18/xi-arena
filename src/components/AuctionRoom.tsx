@@ -6,7 +6,7 @@ import type { Franchise, Player } from '../types'
 import { cx, hashString } from '../lib/utils'
 import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
 import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
-import { AUCTION_MODE_LABEL, getAuctionPlayer, isMarqueePlayer, retentionFor } from '../lib/auctionRoom'
+import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, marketPriceOf, priceOf, retentionFor, round2 } from '../lib/auctionRoom'
 import type { AuctionMode } from '../lib/auctionRoom'
 
 type AuctionPlayer = Player & { teamCode: string }
@@ -55,16 +55,6 @@ interface LogEntry {
   status: 'sold' | 'unsold'
 }
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
-function priceOf(salary: string | null): number | null {
-  if (!salary) return null
-  const n = Number(salary.replace(/[^\d.]/g, '')) || 0
-  return salary.includes('Cr') ? n : n / 100
-}
-
 function money(value: number): string {
   return `₹${value.toFixed(2)} Cr`
 }
@@ -105,7 +95,7 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
 }
 
 function makeLot(player: AuctionPlayer): Lot {
-  const base = Math.max(MIN_PRICE, round2(priceOf(player.salary) ?? MIN_PRICE))
+  const base = basePriceOf(player)
   return { player, base, current: base, leader: null, bids: [] }
 }
 
@@ -118,6 +108,9 @@ function ceilingFor(team: AuctionTeam, player: AuctionPlayer, base: number): num
   const room = team.purse - reserve
   if (room < base) return 0
 
+  // Valuations use the uncapped salary, so capping the opening bid at ₹2 Cr
+  // does not make the AI value a superstar like a fringe player.
+  const market = Math.max(base, marketPriceOf(player))
   const roleMin = player.role === 'Wicketkeeper' ? 1 : player.role === 'All-rounder' ? 2 : 4
   const quota = player.role === 'Wicketkeeper' ? 2 : player.role === 'All-rounder' ? 3 : 5
   const have = roleCount(team, player.role)
@@ -129,8 +122,8 @@ function ceilingFor(team: AuctionTeam, player: AuctionPlayer, base: number): num
   const slotsLeft = Math.max(1, TARGET_SQUAD - team.squad.length)
   const perSlot = room / slotsLeft
   const slotCap = Math.max(base * 1.05, perSlot * 1.8)
-  const cap = Math.min(base * 1.6, base + 8, room, slotCap)
-  return Math.max(0, round2(Math.min(base * need * overseasNeed * jitter, cap)))
+  const cap = Math.min(market + Math.max(2, market * 0.6), market * 2.2, room, slotCap)
+  return Math.max(0, round2(Math.min(market * need * overseasNeed * jitter, cap)))
 }
 
 function pickChallenger(challengers: AuctionTeam[], ceilings: Map<string, number>, player: AuctionPlayer): AuctionTeam {
@@ -364,7 +357,7 @@ export function AuctionRoom() {
 
     while (cursor < pool.length) {
       const player = pool[cursor]
-      const base = Math.max(MIN_PRICE, round2(priceOf(player.salary) ?? MIN_PRICE))
+      const base = basePriceOf(player)
       const result = runBids({ startBid: base, startLeader: null, teams: localTeams, player, base, includeUser: true })
       if (result.leader) {
         const winner = localTeams.find((candidate) => candidate.code === result.leader)
@@ -430,7 +423,7 @@ export function AuctionRoom() {
 
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
             <Sparkles size={14} className="mb-2 text-cyan-300" />
-            Mega starts every team at zero players with the full 2025 priced pool. Mini keeps the four highest-priced players from each franchise and deducts their salaries before bidding. Base prices use the published 2025 salary in the bundled dataset. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
+            Mega starts every team at zero players with the full 2025 priced pool. Mini keeps the four highest-priced players from each franchise and deducts their salaries before bidding. Lot base prices are capped at ₹2.00 Cr, while AI valuations use the published 2025 salary as market value. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
           </div>
 
           <button className="btn btn-primary mt-5" onClick={startAuction}><Gavel size={14} /> Start auction</button>
@@ -777,7 +770,7 @@ function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[];
       <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4">
         <Shield size={16} className="text-cyan-300" />
         <p className="min-w-[220px] flex-1 text-[10px] leading-relaxed text-slate-500">
-          Simulation only. Base prices come from published 2025 salaries in the bundled dataset; AI valuations are heuristic and every franchise follows the same purse, 25-player and 8-overseas squad limits.
+          Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr; AI valuations are heuristic and every franchise follows the same purse, 25-player and 8-overseas squad limits.
         </p>
         <div className="flex gap-2">
           <span className="chip"><Wallet size={11} /> ₹{PURSE} Cr purse</span>

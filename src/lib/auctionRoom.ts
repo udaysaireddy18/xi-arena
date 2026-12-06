@@ -21,11 +21,10 @@ export const ROOM_MIN_SQUAD = 11
 export const ROOM_MAX_SQUAD = 25
 export const ROOM_MAX_OVERSEAS = 8
 export const ROOM_MIN_PRICE = 0.3
+export const ROOM_MAX_BASE_PRICE = 2
 export const ROOM_MAX_TEAMS = 10
 export const ROOM_MIN_TEAMS = 2
 export const ROOM_LOT_MS = 12000
-export const ROOM_BID_EXTEND_MS = 4000
-export const ROOM_LOT_MAX_MS = 24000
 export const ROOM_MARQUEE_LOT_MS = 16000
 export const ROOM_MINI_RETENTIONS = 4
 export const ROOM_MAX_NAME = 22
@@ -131,8 +130,24 @@ export function makeAuctionPool(seed: number, mode: AuctionMode = 'mega', exclud
   return [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
 }
 
-export function basePriceOf(player: AuctionPlayer): number {
+/**
+ * Published salary used as the player's market value. This drives AI
+ * valuations and mini-auction retention, and is intentionally not capped.
+ */
+export function marketPriceOf(player: AuctionPlayer): number {
   return Math.max(ROOM_MIN_PRICE, round2(priceOf(player.salary) ?? ROOM_MIN_PRICE))
+}
+
+/**
+ * Opening bid for a lot. IPL auction base prices top out at ₹2 Cr, so the
+ * salary-derived value is capped here even when a player earns much more.
+ */
+export function basePriceOf(player: AuctionPlayer): number {
+  return Math.min(ROOM_MAX_BASE_PRICE, marketPriceOf(player))
+}
+
+export function lotDurationOf(playerId: string): number {
+  return isMarqueePlayer(playerId) ? ROOM_MARQUEE_LOT_MS : ROOM_LOT_MS
 }
 
 /**
@@ -147,10 +162,10 @@ export function retentionFor(franchiseCode: string, mode: AuctionMode): RoomSqua
   const active = franchise.players
     .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null)
     .map((player): AuctionPlayer => ({ ...player, teamCode: franchise.code }))
-    .sort((a, b) => basePriceOf(b) - basePriceOf(a) || a.name.localeCompare(b.name))
+    .sort((a, b) => marketPriceOf(b) - marketPriceOf(a) || a.name.localeCompare(b.name))
   return active.slice(0, ROOM_MINI_RETENTIONS).map((player) => ({
     playerId: player.id,
-    price: basePriceOf(player),
+    price: marketPriceOf(player),
   }))
 }
 
@@ -312,14 +327,13 @@ export function bidProblem(state: RoomState, teamId: string, amount: number, now
 
 export function makeLot(player: AuctionPlayer, now: number): RoomLot {
   const base = basePriceOf(player)
-  const duration = isMarqueePlayer(player.id) ? ROOM_MARQUEE_LOT_MS : ROOM_LOT_MS
   return {
     playerId: player.id,
     base,
     current: base,
     leader: null,
     openedAt: now,
-    endsAt: now + duration,
+    endsAt: now + lotDurationOf(player.id),
   }
 }
 
@@ -458,11 +472,13 @@ export function applyRoomCommand(
       const lot = state.lot
       const next = touch({
         ...state,
+        // Every accepted bid restarts the full countdown. The lot only closes
+        // after a complete countdown passes without another bid.
         lot: {
           ...lot,
           current: command.amount,
           leader: command.teamId,
-          endsAt: Math.min(lot.openedAt + ROOM_LOT_MAX_MS, Math.max(lot.endsAt, now + ROOM_BID_EXTEND_MS)),
+          endsAt: now + lotDurationOf(lot.playerId),
         },
       }, now)
       return { state: next, events: [], changed: true }

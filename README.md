@@ -66,6 +66,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 - **Mini auction** — a transparent simulator rule retains each franchise's four highest-priced active players, deducts their salaries from its purse and removes them from the pool. This is an app rule, not an official retention list.
 - 2–10 teams, one IPL franchise each, ₹120 Cr purse per team.
 - 25-player squads, maximum 8 overseas players and a minimum-price reserve for a legal 11-player squad.
+- Lot base prices are capped at **₹2.00 Cr**. Every accepted bid restarts the full lot countdown, so the hammer falls only after a complete countdown passes without another bid.
 - Live bid log, purse and squad panels, role-balance grades and a final room table.
 - Room state is owned by the host's tab and relayed over the free public `wss://broker.emqx.io:8084/mqtt` MQTT broker. No account, server or payment is required.
 - Room codes are shared secrets on a public broker: share them privately. Closing the host tab ends the room.
@@ -74,7 +75,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 
 The same mega/mini rules run locally against AI franchises, with pass/simulate controls and no network connection.
 
-Base prices are derived from the published 2025 salary field in the bundled dataset. The auction is a simulation, not the official IPL auction.
+Lot base prices are derived from the published 2025 salary field in the bundled dataset and capped at ₹2.00 Cr; the uncapped salary is still used as market value for AI bids and mini-auction retention. The auction is a simulation, not the official IPL auction.
 
 ### Marquee spotlights
 
@@ -128,6 +129,7 @@ To refresh or extend the player photos, run `node scripts/fetch-player-photos.mj
 - Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
 - Auction simulation — 2-team, 5-team and 10-team rooms keep every franchise within the ₹120 Cr purse, 25-player squad and 8-overseas limits while building legal, role-balanced squads
 - Auction modes — engine checks confirm mega starts every squad at zero with the full 227-player priced pool, mini retains four players per franchise, deducts salaries and excludes retained players; marquee lots get the longer reveal clock
+- Base prices and clock — engine checks confirm every lot opens at no more than ₹2.00 Cr while AI valuations and mini retention keep the uncapped salary as market value; each accepted bid resets the full countdown, the lot survives past its original expiry when a new bid lands, and it closes only after a complete countdown without another bid
 - Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
 - Live transport — two MQTT clients completed a join → start → bid → sell flow over `wss://broker.emqx.io:8084/mqtt`
 - Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions

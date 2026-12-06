@@ -20,12 +20,12 @@ import {
   finalizeExpired,
   getAuctionPlayer,
   isMarqueePlayer,
+  lotDurationOf,
   makeAuctionPool,
   makeClientId,
   makeRoomCode,
   money,
   retainedIdsFor,
-  ROOM_LOT_MAX_MS,
   ROOM_MAX_NAME,
   ROOM_MAX_OVERSEAS,
   ROOM_MAX_SQUAD,
@@ -446,7 +446,9 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const currentLotPlayer = room?.lot ? getAuctionPlayer(room.lot.playerId) : undefined
   const currentBid = room?.lot ? currentBidOf(room.lot) : 0
   const offset = hostRef.current ? 0 : offsetRef.current
-  const remainingMs = room?.lot ? Math.max(0, room.lot.endsAt - (now + offset)) : 0
+  const remainingMs = room?.lot
+    ? Math.max(0, Math.min(lotDurationOf(room.lot.playerId), room.lot.endsAt - (now + offset)))
+    : 0
   const remainingSeconds = Math.ceil(remainingMs / 1000)
   const leaderTeam = room?.lot?.leader ? room.teams.find((team) => team.id === room.lot?.leader) : undefined
   const hostOnline = hostRef.current || (lastStateAt > 0 && now - lastStateAt < 6500)
@@ -534,7 +536,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
           <div className="mt-4 space-y-3 text-[12px] leading-relaxed text-slate-400">
             <Rule n="1" text="The host creates a room, chooses Mega or Mini, and shares the six-character code or invite link." />
             <Rule n="2" text="Friends join from their own devices, pick an unused franchise and enter the lobby." />
-            <Rule n="3" text="Each team starts with ₹120 Cr. Bids are live, and every bid adds four seconds when the clock is under four seconds." />
+            <Rule n="3" text="Each team starts with ₹120 Cr. Lots open at a base price of at most ₹2 Cr, and every new bid restarts the full countdown. The hammer falls only when a complete countdown passes without a bid." />
             <Rule n="4" text="Mega starts every squad at zero players. Mini keeps each franchise's four highest-priced players, then auctions the rest. Both modes use the 25-player and 8-overseas limits." />
           </div>
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
@@ -755,7 +757,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const resultTeam = result?.teamId ? room.teams.find((team) => team.id === result.teamId) : undefined
   const resultPlayer = result ? getAuctionPlayer(result.playerId) : undefined
   const progress = pool.length ? ((room.index + (room.phase === 'result' ? 1 : 0)) / pool.length) * 100 : 0
-  const timerPct = room.lot ? Math.max(0, Math.min(100, (remainingMs / ROOM_LOT_MAX_MS) * 100)) : 0
+  const lotDurationMs = room.lot ? lotDurationOf(room.lot.playerId) : 0
+  const timerPct = lotDurationMs ? Math.max(0, Math.min(100, (remainingMs / lotDurationMs) * 100)) : 0
 
   return (
     <div className="space-y-5">
@@ -866,8 +869,9 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
                   </button>
                 )}
               </div>
-              {bidIssue && !iAmLeader && <p className="relative mt-2 text-[10px] text-slate-500">{bidIssue}</p>}
-              {iAmLeader && <p className="relative mt-2 text-[10px] text-emerald-300">You are leading this lot. The hammer falls when the clock hits zero.</p>}
+              <p className="relative mt-2 text-[10px] text-slate-500">Every accepted bid resets the full countdown. The lot closes only when the clock runs out without another bid.</p>
+              {bidIssue && !iAmLeader && <p className="relative mt-1 text-[10px] text-slate-500">{bidIssue}</p>}
+              {iAmLeader && <p className="relative mt-1 text-[10px] text-emerald-300">You are leading this lot. The hammer falls when the clock hits zero.</p>}
 
               {room.lot.leader && leaderTeam && (
                 <div className="relative mt-3 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px]">
@@ -1186,7 +1190,7 @@ function RoomResults({ room, myTeam, isHost, onClose, onAnother }: { room: RoomS
       <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4">
         <Shield size={16} className="text-cyan-300" />
         <p className="min-w-[220px] flex-1 text-[10px] leading-relaxed text-slate-500">
-          Simulation only. Base prices come from published 2025 salaries in the bundled dataset. Room state lives in the host’s tab and is relayed over a free public MQTT broker; no accounts, payments or official IPL data are involved.
+          Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr, and every bid resets the lot clock. Room state lives in the host’s tab and is relayed over a free public MQTT broker; no accounts, payments or official IPL data are involved.
         </p>
         <button className="btn btn-sm" onClick={onClose}><X size={12} /> Close</button>
       </div>

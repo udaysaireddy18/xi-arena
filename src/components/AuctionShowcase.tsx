@@ -9,7 +9,9 @@ import { cx } from '../lib/utils'
 import {
   AUCTION_MODE_BLURB,
   AUCTION_MODE_LABEL,
+  basePriceOf,
   isMarqueePlayer,
+  money,
 } from '../lib/auctionRoom'
 import type { AuctionMode, AuctionPlayer } from '../lib/auctionRoom'
 
@@ -270,7 +272,7 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
                     </div>
                     <div>
                       <span className="mono">Base price</span>
-                      <strong>{player.salary ?? '—'}</strong>
+                      <strong>{money(basePriceOf(player))}</strong>
                     </div>
                   </motion.div>
 
