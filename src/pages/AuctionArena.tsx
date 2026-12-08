@@ -54,7 +54,7 @@ export function AuctionArena() {
       {mode === 'friends' ? <MultiplayerAuction initialRoomCode={initialRoomCode} /> : <AuctionRoom />}
 
       <p className="mono mt-5 text-[9px] leading-relaxed text-slate-600">
-        Switching between friends and solo closes any room you are hosting. Both modes are simulations: lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr, and every bid resets the lot clock. Not the official IPL auction.
+        Switching between friends and solo closes any room you are hosting. Mega and Mini use the bundled IPL 2025 dataset. Mini Auction 2026 uses the published IPL 2027 retention lists and the 282-player auction shortlist, with source labels shown in the room. Lot prices are capped at ₹2.00 Cr and every bid resets the lot clock. Not the official IPL auction.
       </p>
     </div>
   )

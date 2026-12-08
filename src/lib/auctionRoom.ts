@@ -1,22 +1,40 @@
 import type { Player, Role } from '../types'
 import { FRANCHISES } from '../data'
+import {
+  IPL2027_MARQUEE_IDS,
+  IPL2027_PURSE,
+  IPL2027_RETAINED_BY_TEAM,
+  IPL2027_SHORTLIST,
+} from '../data/ipl2027'
 
 export type AuctionPlayer = Player & { teamCode: string }
 
-export type AuctionMode = 'mega' | 'mini'
+export type AuctionMode = 'mega' | 'mini' | 'mini2026'
 
 export const AUCTION_MODE_LABEL: Record<AuctionMode, string> = {
   mega: 'Mega auction',
   mini: 'Mini auction',
+  mini2026: 'Mini Auction 2026',
 }
 
 export const AUCTION_MODE_BLURB: Record<AuctionMode, string> = {
   mega: 'Full reset. Every team starts with 0 players and bids from the complete IPL 2025 priced pool.',
-  mini: 'Retention room. Each team keeps its four highest-priced players, then bids on everyone else.',
+  mini: 'Legacy 2025 room. Each team keeps its four highest-priced players, then bids on everyone else.',
+  mini2026: 'Real IPL 2027 retained squads from the published lists, then the 282-player Mini Auction 2026 shortlist.',
 }
 
-export const ROOM_VERSION = 2
+/**
+ * Room protocol version. Bumped to 3 when Mini Auction 2026 introduced a new
+ * mode and purse, so stale rooms from the old protocol are ignored.
+ */
+export const ROOM_VERSION = 3
 export const ROOM_PURSE = 120
+export const ROOM_PURSE_2026 = IPL2027_PURSE
+
+/** Starting purse for a room. Mini Auction 2026 uses the published ₹130 Cr team purse. */
+export function purseFor(mode: AuctionMode): number {
+  return mode === 'mini2026' ? ROOM_PURSE_2026 : ROOM_PURSE
+}
 export const ROOM_MIN_SQUAD = 11
 export const ROOM_MAX_SQUAD = 25
 export const ROOM_MAX_OVERSEAS = 8
@@ -57,7 +75,7 @@ export const ROOM_MARQUEE_IDS = new Set<string>([
 ])
 
 export function isMarqueePlayer(playerId: string): boolean {
-  return ROOM_MARQUEE_IDS.has(playerId)
+  return ROOM_MARQUEE_IDS.has(playerId) || IPL2027_MARQUEE_IDS.has(playerId)
 }
 
 const PLAYER_INDEX = new Map<string, AuctionPlayer>()
@@ -65,6 +83,11 @@ for (const franchise of FRANCHISES) {
   for (const player of franchise.players) {
     PLAYER_INDEX.set(player.id, { ...player, teamCode: franchise.code })
   }
+}
+// Real IPL 2027 retained players and the published 282-player shortlist.
+for (const player of IPL2027_SHORTLIST) PLAYER_INDEX.set(player.id, player)
+for (const [teamCode, players] of Object.entries(IPL2027_RETAINED_BY_TEAM)) {
+  for (const player of players) PLAYER_INDEX.set(player.id, { ...player, teamCode })
 }
 
 export function getAuctionPlayer(id: string): AuctionPlayer | undefined {
@@ -118,8 +141,19 @@ export function seededShuffle<T>(items: T[], seed: number): T[] {
 
 /** All priced, active players ordered stars-first, then the rest. */
 export function makeAuctionPool(seed: number, mode: AuctionMode = 'mega', excludedIds: Set<string> = new Set()): AuctionPlayer[] {
+  if (mode === 'mini2026') {
+    // The published 282-player Mini Auction 2026 shortlist. The 25 players in
+    // the ₹2 Cr reserve bracket are spotlighted first, then the rest.
+    const active = IPL2027_SHORTLIST.filter((player) => !excludedIds.has(player.id))
+    const stars = active.filter((player) => player.basePrice >= 2)
+    const rest = active.filter((player) => player.basePrice < 2)
+    return [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
+  }
   const active = [...PLAYER_INDEX.values()].filter(
-    (player) => !player.isWithdrawn && priceOf(player.salary) !== null && !excludedIds.has(player.id),
+    (player) => !player.id.startsWith('i27-')
+      && !player.isWithdrawn
+      && priceOf(player.salary) !== null
+      && !excludedIds.has(player.id),
   )
   const stars = active.filter((player) => (priceOf(player.salary) ?? 0) >= 8)
   const rest = active.filter((player) => (priceOf(player.salary) ?? 0) < 8)
@@ -141,8 +175,13 @@ export function marketPriceOf(player: AuctionPlayer): number {
 /**
  * Opening bid for a lot. IPL auction base prices top out at ₹2 Cr, so the
  * salary-derived value is capped here even when a player earns much more.
+ * Mini Auction 2026 lots use the published reserve price from the shortlist.
  */
 export function basePriceOf(player: AuctionPlayer): number {
+  const published = (player as AuctionPlayer & { basePrice?: number }).basePrice
+  if (typeof published === 'number' && published > 0) {
+    return Math.min(ROOM_MAX_BASE_PRICE, round2(published))
+  }
   return Math.min(ROOM_MAX_BASE_PRICE, marketPriceOf(player))
 }
 
@@ -151,11 +190,21 @@ export function lotDurationOf(playerId: string): number {
 }
 
 /**
- * Mini-auction retention rule used by this simulator: each franchise keeps its
- * four highest-priced active players from the bundled IPL 2025 squad. This is a
- * transparent app rule, not an official retention list.
+ * Retention rule for each room mode.
+ *
+ * - `mini2026` uses the real, published IPL 2027 retention lists: every player a
+ *   franchise actually retained is added to that franchise at the published
+ *   salary. This is not an app-invented shortlist.
+ * - `mini` is the legacy 2025 rule: each franchise keeps its four highest-priced
+ *   active players from the bundled IPL 2025 squad.
  */
 export function retentionFor(franchiseCode: string, mode: AuctionMode): RoomSquadEntry[] {
+  if (mode === 'mini2026') {
+    return (IPL2027_RETAINED_BY_TEAM[franchiseCode] ?? []).map((player) => ({
+      playerId: player.id,
+      price: marketPriceOf(player),
+    }))
+  }
   if (mode !== 'mini') return []
   const franchise = FRANCHISES.find((candidate) => candidate.code === franchiseCode)
   if (!franchise) return []
@@ -167,6 +216,11 @@ export function retentionFor(franchiseCode: string, mode: AuctionMode): RoomSqua
     playerId: player.id,
     price: marketPriceOf(player),
   }))
+}
+
+/** Number of players a franchise brings into the auction, for UI copy. */
+export function retainedCountFor(franchiseCode: string, mode: AuctionMode): number {
+  return retentionFor(franchiseCode, mode).length
 }
 
 export function retainedIdsFor(state: RoomState): Set<string> {
@@ -274,7 +328,7 @@ export function createRoomState(
       id: hostId,
       name: hostName.trim().slice(0, ROOM_MAX_NAME) || 'Host',
       franchise,
-      purse: ROOM_PURSE,
+      purse: purseFor(mode),
       squad: [],
     }],
     index: 0,
@@ -416,7 +470,7 @@ export function applyRoomCommand(
           id: command.teamId,
           name,
           franchise: franchise.code,
-          purse: ROOM_PURSE,
+          purse: purseFor(state.mode),
           squad: [],
         }],
       }, now)
@@ -447,7 +501,7 @@ export function applyRoomCommand(
       const teams = state.teams.map((team) => {
         const squad = retained.get(team.id) ?? []
         const spent = squad.reduce((total, entry) => total + entry.price, 0)
-        return { ...team, purse: round2(ROOM_PURSE - spent), squad }
+        return { ...team, purse: round2(purseFor(state.mode) - spent), squad }
       })
       const next = touch({
         ...state,

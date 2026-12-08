@@ -5,13 +5,12 @@ import { useArena } from '../state/ArenaContext'
 import type { Franchise, Player } from '../types'
 import { cx, hashString } from '../lib/utils'
 import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
-import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
-import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, marketPriceOf, priceOf, retentionFor, round2 } from '../lib/auctionRoom'
+import { AuctionModePicker, LotHero, MarqueeReveal, MiniAuction2026Sources, RetentionPreview } from './AuctionShowcase'
+import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, makeAuctionPool, marketPriceOf, purseFor, retentionFor, round2 } from '../lib/auctionRoom'
 import type { AuctionMode } from '../lib/auctionRoom'
 
 type AuctionPlayer = Player & { teamCode: string }
 
-const PURSE = 120
 const MIN_SQUAD = 11
 const TARGET_SQUAD = 13
 const MAX_SQUAD = 25
@@ -76,22 +75,6 @@ function overseasCount(team: AuctionTeam): number {
 
 function roleCount(team: AuctionTeam, role: string): number {
   return team.squad.filter((entry) => entry.player.role === role).length
-}
-
-function seededShuffle<T>(items: T[], seed: number): T[] {
-  const copy = [...items]
-  let state = seed >>> 0
-  const random = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return state / 4294967296
-  }
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    const temp = copy[i]
-    copy[i] = copy[j]
-    copy[j] = temp
-  }
-  return copy
 }
 
 function makeLot(player: AuctionPlayer): Lot {
@@ -199,26 +182,19 @@ export function AuctionRoom() {
     const retainedByTeam = new Map<string, SquadEntry[]>()
 
     for (const franchise of selected) {
-      const retained = mode === 'mini'
-        ? retentionFor(franchise.code, mode)
-            .map((entry) => {
-              const player = getAuctionPlayer(entry.playerId)
-              return player ? { player, price: entry.price } : null
-            })
-            .filter((entry): entry is SquadEntry => Boolean(entry))
-        : []
+      const retained = retentionFor(franchise.code, mode)
+        .map((entry) => {
+          const player = getAuctionPlayer(entry.playerId)
+          return player ? { player, price: entry.price } : null
+        })
+        .filter((entry): entry is SquadEntry => Boolean(entry))
       for (const entry of retained) retainedIds.add(entry.player.id)
       retainedByTeam.set(franchise.code, retained)
     }
 
-    const activePlayers = FRANCHISES
-      .flatMap((franchise) => franchise.players.map((player) => ({ ...player, teamCode: franchise.code })))
-      .filter((player) => !player.isWithdrawn && priceOf(player.salary) !== null && !retainedIds.has(player.id))
-
     const seed = (Date.now() % 100000) + 1
-    const stars = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) >= 8)
-    const rest = activePlayers.filter((player) => (priceOf(player.salary) ?? 0) < 8)
-    const orderedPool = [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
+    const orderedPool = makeAuctionPool(seed, mode, retainedIds)
+    const purse = purseFor(mode)
 
     setTeams(selected.map((franchise) => {
       const retained = retainedByTeam.get(franchise.code) ?? []
@@ -228,7 +204,7 @@ export function AuctionRoom() {
         name: franchise.name,
         short: franchise.short,
         colors: franchise.colors,
-        purse: round2(PURSE - spent),
+        purse: round2(purse - spent),
         squad: retained,
         isUser: franchise.code === user.code,
       }
@@ -413,17 +389,29 @@ export function AuctionRoom() {
           <div className="mt-5">
             <span className="mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Auction type</span>
             <div className="mt-2"><AuctionModePicker value={mode} onChange={setMode} /></div>
+            {mode !== 'mega' && (
+              <div className="mt-4">
+                <RetentionPreview
+                  franchiseCode={myTeamCode}
+                  mode={mode}
+                  title={mode === 'mini2026' ? 'Your published IPL 2027 retained squad' : 'Retained before the auction'}
+                />
+              </div>
+            )}
+            {mode === 'mini2026' && <div className="mt-4"><MiniAuction2026Sources /></div>}
           </div>
 
           <div className="mt-5 grid grid-cols-3 gap-2">
-            <StatTile label="Purse" value={`₹${PURSE} Cr`} />
+            <StatTile label="Purse" value={`₹${purseFor(mode)} Cr`} />
             <StatTile label="Squad cap" value={String(MAX_SQUAD)} />
             <StatTile label="Overseas cap" value={String(MAX_OVERSEAS_SQUAD)} />
           </div>
 
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
             <Sparkles size={14} className="mb-2 text-cyan-300" />
-            Mega starts every team at zero players with the full 2025 priced pool. Mini keeps the four highest-priced players from each franchise and deducts their salaries before bidding. Lot base prices are capped at ₹2.00 Cr, while AI valuations use the published 2025 salary as market value. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.
+            {mode === 'mini2026'
+              ? 'Mini Auction 2026 starts from the real published IPL 2027 retained squads, deducts those retention salaries, then opens the 282-player auction shortlist at the published reserve prices. Lot prices are capped at ₹2.00 Cr and every bid resets the clock. AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter.'
+              : 'Mega starts every team at zero players with the full 2025 priced pool. Mini keeps the four highest-priced players from each franchise and deducts their salaries before bidding. Lot base prices are capped at ₹2.00 Cr, while AI valuations use the published 2025 salary as market value. There is no hidden player rating: AI bids are a transparent heuristic based on role need, overseas limits, purse and a deterministic jitter. AI franchises budget for a 13-player squad so every team can still field a legal XI with backups.'}
           </div>
 
           <button className="btn btn-primary mt-5" onClick={startAuction}><Gavel size={14} /> Start auction</button>
@@ -448,7 +436,11 @@ export function AuctionRoom() {
             ))}
           </div>
           <p className="mono mt-4 text-[9px] leading-relaxed text-slate-600">
-            {AUCTION_MODE_LABEL[mode]} · {mode === 'mini' ? 'each team keeps its four highest-priced players' : 'every team starts with an empty squad'} · all 10 franchises in the bundled IPL 2025 dataset are eligible. Reduce the room size if you want a faster auction. This is a simulation, not the official IPL auction.
+            {AUCTION_MODE_LABEL[mode]} · {mode === 'mini2026'
+              ? 'real IPL 2027 retained squads, then the 282-player Mini Auction 2026 shortlist'
+              : mode === 'mini'
+                ? 'each team keeps its four highest-priced players'
+                : 'every team starts with an empty squad'} · all 10 franchises are eligible. Reduce the room size if you want a faster auction. This is a simulation, not the official IPL auction.
           </p>
         </div>
       </div>
@@ -567,8 +559,8 @@ export function AuctionRoom() {
             <div className="glass rounded-2xl p-5">
               <Kicker>Your purse · {me.short}</Kicker>
               <div className="display mt-2 text-4xl font-black text-white">{money(me.purse)}</div>
-              <div className="mono mt-1 text-[10px] text-slate-500">of ₹{PURSE} Cr · spent {money(round2(PURSE - me.purse))}</div>
-              <div className="mt-4"><Meter value={(me.purse / PURSE) * 100} /></div>
+              <div className="mono mt-1 text-[10px] text-slate-500">of ₹{purseFor(mode)} Cr · spent {money(round2(purseFor(mode) - me.purse))}</div>
+              <div className="mt-4"><Meter value={(me.purse / purseFor(mode)) * 100} /></div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <StatTile label="Squad" value={`${me.squad.length}/${MAX_SQUAD}`} />
                 <StatTile label="Overseas" value={`${overseasCount(me)}/${MAX_OVERSEAS_SQUAD}`} />
@@ -605,7 +597,7 @@ export function AuctionRoom() {
             <div className="glass rounded-2xl p-5">
               <div className="flex items-center justify-between gap-2">
                 <Kicker>Your squad</Kicker>
-                <span className="mono text-[9px] text-slate-600">{me.squad.length} bought</span>
+                <span className="mono text-[9px] text-slate-600">{me.squad.length} players</span>
               </div>
               {me.squad.length === 0 ? (
                 <p className="mt-3 text-[11px] leading-relaxed text-slate-500">No players yet. Bid on the current lot to start building your squad.</p>
@@ -636,7 +628,7 @@ function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[];
     return <EmptyState title="No auction data" message="Start a new auction to create a room." action={<button className="btn btn-sm" onClick={onRestart}>New auction</button>} />
   }
 
-  const spent = round2(PURSE - me.purse)
+  const spent = round2(purseFor(mode) - me.purse)
   const keepers = roleCount(me, 'Wicketkeeper')
   const bowlers = roleCount(me, 'Bowler')
   const allRounders = roleCount(me, 'All-rounder')
@@ -710,7 +702,7 @@ function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[];
                   </td>
                   <td>{candidate.squad.length}</td>
                   <td>{overseasCount(candidate)}</td>
-                  <td>{money(round2(PURSE - candidate.purse))}</td>
+                  <td>{money(round2(purseFor(mode) - candidate.purse))}</td>
                   <td className="text-amber-300">{money(candidate.purse)}</td>
                   <td>{roleCount(candidate, 'Wicketkeeper')} / {roleCount(candidate, 'Bowler')} / {roleCount(candidate, 'All-rounder')}</td>
                 </tr>
@@ -770,10 +762,12 @@ function AuctionResults({ teams, log, mode, onRestart }: { teams: AuctionTeam[];
       <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4">
         <Shield size={16} className="text-cyan-300" />
         <p className="min-w-[220px] flex-1 text-[10px] leading-relaxed text-slate-500">
-          Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr; AI valuations are heuristic and every franchise follows the same purse, 25-player and 8-overseas squad limits.
+          {mode === 'mini2026'
+            ? 'Simulation only. Retained squads and reserve prices come from the published IPL 2027 lists; lot prices are capped at ₹2.00 Cr and AI valuations are heuristic. Every franchise follows the same purse, 25-player and 8-overseas squad limits.'
+            : 'Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr; AI valuations are heuristic and every franchise follows the same purse, 25-player and 8-overseas squad limits.'}
         </p>
         <div className="flex gap-2">
-          <span className="chip"><Wallet size={11} /> ₹{PURSE} Cr purse</span>
+          <span className="chip"><Wallet size={11} /> ₹{purseFor(mode)} Cr purse</span>
           <span className="chip"><Users size={11} /> {teams.length} teams</span>
           <span className="chip" onClick={onRestart} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onRestart() }}><X size={11} /> Close</span>
         </div>

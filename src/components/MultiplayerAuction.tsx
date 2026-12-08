@@ -8,7 +8,7 @@ import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
 import { cx } from '../lib/utils'
 import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
-import { AuctionModePicker, LotHero, MarqueeReveal } from './AuctionShowcase'
+import { AuctionModePicker, LotHero, MarqueeReveal, MiniAuction2026Sources, RetentionPreview } from './AuctionShowcase'
 import {
   applyRoomCommand,
   AUCTION_MODE_LABEL,
@@ -25,6 +25,7 @@ import {
   makeClientId,
   makeRoomCode,
   money,
+  purseFor,
   retainedIdsFor,
   ROOM_MAX_NAME,
   ROOM_MAX_OVERSEAS,
@@ -33,7 +34,6 @@ import {
   ROOM_MIN_SQUAD,
   ROOM_MIN_TEAMS,
   ROOM_MINI_RETENTIONS,
-  ROOM_PURSE,
   ROOM_VERSION,
   stateTopic,
   teamOverseas,
@@ -518,6 +518,16 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
               <div className="mt-2">
                 <AuctionModePicker value={mode} onChange={setMode} />
               </div>
+              {mode !== 'mega' && (
+                <div className="mt-4">
+                  <RetentionPreview
+                    franchiseCode={franchise}
+                    mode={mode}
+                    title={mode === 'mini2026' ? 'Your published retained squad' : 'Retained before the auction'}
+                  />
+                </div>
+              )}
+              {mode === 'mini2026' && <div className="mt-4"><MiniAuction2026Sources /></div>}
             </div>
           )}
 
@@ -534,17 +544,17 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
         <div className="glass rounded-2xl p-6">
           <Kicker>How the room works</Kicker>
           <div className="mt-4 space-y-3 text-[12px] leading-relaxed text-slate-400">
-            <Rule n="1" text="The host creates a room, chooses Mega or Mini, and shares the six-character code or invite link." />
+            <Rule n="1" text="The host creates a room, chooses Mega, Mini or Mini Auction 2026, and shares the six-character code or invite link." />
             <Rule n="2" text="Friends join from their own devices, pick an unused franchise and enter the lobby." />
-            <Rule n="3" text="Each team starts with ₹120 Cr. Lots open at a base price of at most ₹2 Cr, and every new bid restarts the full countdown. The hammer falls only when a complete countdown passes without a bid." />
-            <Rule n="4" text="Mega starts every squad at zero players. Mini keeps each franchise's four highest-priced players, then auctions the rest. Both modes use the 25-player and 8-overseas limits." />
+            <Rule n="3" text="Each team starts with its mode purse. Lots open at a base price of at most ₹2 Cr, and every new bid restarts the full countdown. The hammer falls only when a complete countdown passes without a bid." />
+            <Rule n="4" text="Mega starts every squad at zero. Mini keeps each franchise's four highest-priced 2025 players. Mini Auction 2026 keeps each franchise's real published IPL 2027 retained squad, then auctions the 282-player shortlist." />
           </div>
           <div className="mt-5 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4 text-[11px] leading-relaxed text-slate-400">
             <Shield size={14} className="mb-2 text-cyan-300" />
             Rooms use a free public realtime relay. Anyone who knows the code can join the lobby, so share it privately. The host’s tab is the room server — if it closes, the room ends. No payments or accounts are involved.
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2">
-            <StatTile label="Purse" value={`₹${ROOM_PURSE} Cr`} />
+            <StatTile label="Purse" value={`₹${purseFor(mode)} Cr`} />
             <StatTile label="Teams" value={`2–${ROOM_MAX_TEAMS}`} />
             <StatTile label="Squad cap" value={ROOM_MAX_SQUAD} />
           </div>
@@ -662,10 +672,19 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             </div>
           </div>
           <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
-            Send the code or invite link to your friends. They can join from any device on this site. The room supports {ROOM_MIN_TEAMS}–{ROOM_MAX_TEAMS} teams; every team gets ₹{ROOM_PURSE} Cr and the same 25-player / {ROOM_MAX_OVERSEAS}-overseas limits.
-            {room.mode === 'mini' && <> Mini mode retains the four highest-priced players from each franchise before the first lot.</>}
+            Send the code or invite link to your friends. They can join from any device on this site. The room supports {ROOM_MIN_TEAMS}–{ROOM_MAX_TEAMS} teams; every team gets ₹{purseFor(room.mode)} Cr and the same 25-player / {ROOM_MAX_OVERSEAS}-overseas limits.
+            {room.mode === 'mini' && <> Mini mode retains the four highest-priced 2025 players from each franchise before the first lot.</>}
+            {room.mode === 'mini2026' && <> Mini Auction 2026 starts from each franchise&apos;s real published IPL 2027 retained squad, then bids on the 282-player shortlist.</>}
           </p>
         </div>
+
+        {myTeam && room.mode !== 'mega' && (
+          <RetentionPreview
+            franchiseCode={myTeam.franchise}
+            mode={room.mode}
+            title={room.mode === 'mini2026' ? 'Your published IPL 2027 retained squad' : 'Your retained players'}
+          />
+        )}
 
         <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="glass rounded-2xl p-5">
@@ -700,9 +719,11 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
               <>
                 <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
                   {canStart
-                    ? room.mode === 'mini'
-                      ? `Everyone builds from the same 2025 pool after each franchise retains its four highest-priced players. ${ROOM_MINI_RETENTIONS} retained players per team, then live bidding.`
-                      : 'Everyone in the lobby builds from the same 2025 priced player pool. Every team starts with zero players.'
+                    ? room.mode === 'mini2026'
+                      ? 'Each franchise starts from its real published IPL 2027 retained squad. The remaining purse goes into the 282-player Mini Auction 2026 shortlist.'
+                      : room.mode === 'mini'
+                        ? `Everyone builds from the same 2025 pool after each franchise retains its four highest-priced players. ${ROOM_MINI_RETENTIONS} retained players per team, then live bidding.`
+                        : 'Everyone in the lobby builds from the same 2025 priced player pool. Every team starts with zero players.'
                     : 'Invite at least one friend before starting. For a quick game against the computer, use Solo vs AI.'}
                 </p>
                 <div className="mt-5 grid grid-cols-2 gap-2">
@@ -729,7 +750,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
                   <span className="text-[11px] text-slate-300">Waiting for the host to start…</span>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-2">
-                  <StatTile label="Your purse" value={`₹${ROOM_PURSE} Cr`} />
+                  <StatTile label="Your purse" value={`₹${purseFor(room.mode)} Cr`} />
                   <StatTile label="Your team" value={franchiseOf(myTeam?.franchise ?? '')?.short ?? '—'} />
                 </div>
               </>
@@ -914,8 +935,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             <div className="glass rounded-2xl p-5">
               <Kicker>Your purse · {franchiseOf(myTeam.franchise)?.short ?? ''}</Kicker>
               <div className="display mt-2 text-4xl font-black text-white">{money(myTeam.purse)}</div>
-              <div className="mono mt-1 text-[10px] text-slate-500">of ₹{ROOM_PURSE} Cr · spent {money(Number((ROOM_PURSE - myTeam.purse).toFixed(2)))}</div>
-              <div className="mt-4"><Meter value={(myTeam.purse / ROOM_PURSE) * 100} color={franchiseOf(myTeam.franchise)?.colors.primary} /></div>
+              <div className="mono mt-1 text-[10px] text-slate-500">of ₹{purseFor(room.mode)} Cr · spent {money(Number((purseFor(room.mode) - myTeam.purse).toFixed(2)))}</div>
+              <div className="mt-4"><Meter value={(myTeam.purse / purseFor(room.mode)) * 100} color={franchiseOf(myTeam.franchise)?.colors.primary} /></div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <StatTile label="Squad" value={`${myTeam.squad.length}/${ROOM_MAX_SQUAD}`} />
                 <StatTile label="Overseas" value={`${teamOverseas(myTeam)}/${ROOM_MAX_OVERSEAS}`} />
@@ -953,7 +974,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
             <div className="glass rounded-2xl p-5">
               <div className="flex items-center justify-between gap-2">
                 <Kicker>Your squad</Kicker>
-                <span className="mono text-[9px] text-slate-600">{myTeam.squad.length} bought</span>
+                <span className="mono text-[9px] text-slate-600">{myTeam.squad.length} players</span>
               </div>
               {myTeam.squad.length === 0 ? (
                 <p className="mt-3 text-[11px] leading-relaxed text-slate-500">No players yet. Bid on the live lot to start building.</p>
@@ -1048,7 +1069,7 @@ function RoomResults({ room, myTeam, isHost, onClose, onAnother }: { room: RoomS
     .sort((a, b) => b.score - a.score || b.team.squad.length - a.team.squad.length || b.team.purse - a.team.purse)
   const champion = scored[0]
   const myScore = myTeam ? scored.find((entry) => entry.team.id === myTeam.id) : undefined
-  const spent = myTeam ? Number((ROOM_PURSE - myTeam.purse).toFixed(2)) : 0
+  const spent = myTeam ? Number((purseFor(room.mode) - myTeam.purse).toFixed(2)) : 0
 
   if (!myTeam) {
     return <EmptyState title="No auction data" message="Start a new room to create an auction." action={<button className="btn btn-sm" onClick={onClose}>Back to auction</button>} />
@@ -1128,7 +1149,7 @@ function RoomResults({ room, myTeam, isHost, onClose, onAnother }: { room: RoomS
                   </td>
                   <td>{entry.team.squad.length}</td>
                   <td>{entry.overseas}</td>
-                  <td>{money(Number((ROOM_PURSE - entry.team.purse).toFixed(2)))}</td>
+                  <td>{money(Number((purseFor(room.mode) - entry.team.purse).toFixed(2)))}</td>
                   <td className="text-amber-300">{money(entry.team.purse)}</td>
                   <td>{entry.keepers} / {entry.bowlers} / {entry.allRounders}</td>
                   <td><span className="chip">{entry.grade}</span></td>
@@ -1190,7 +1211,9 @@ function RoomResults({ room, myTeam, isHost, onClose, onAnother }: { room: RoomS
       <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4">
         <Shield size={16} className="text-cyan-300" />
         <p className="min-w-[220px] flex-1 text-[10px] leading-relaxed text-slate-500">
-          Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr, and every bid resets the lot clock. Room state lives in the host’s tab and is relayed over a free public MQTT broker; no accounts, payments or official IPL data are involved.
+          {room.mode === 'mini2026'
+            ? 'Simulation only. Retained squads and reserve prices come from the published IPL 2027 lists; lot prices are capped at ₹2.00 Cr and every bid resets the lot clock. Room state lives in the host’s tab and is relayed over a free public MQTT broker; no accounts, payments or official IPL data feed are involved.'
+            : 'Simulation only. Lot base prices are derived from published 2025 salaries and capped at ₹2.00 Cr, and every bid resets the lot clock. Room state lives in the host’s tab and is relayed over a free public MQTT broker; no accounts, payments or official IPL data are involved.'}
         </p>
         <button className="btn btn-sm" onClick={onClose}><X size={12} /> Close</button>
       </div>
