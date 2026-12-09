@@ -911,9 +911,9 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
                 >
                   {iAmLeader ? <><Check size={14} /> You hold the highest bid</> : <><Gavel size={14} /> Bid {money(currentBid)}</>}
                 </button>
-                {hostRef.current && (
+                {hostRef.current && !room.lot.leader && (
                   <button className="btn flex-1" onClick={() => runCommand({ type: 'sell', teamId: room.hostId })}>
-                    <Hand size={14} /> {room.lot.leader ? 'Sell now' : 'No bids · skip'}
+                    <Hand size={14} /> No bids · skip
                   </button>
                 )}
               </div>

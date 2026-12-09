@@ -678,18 +678,16 @@ export function AuctionRoom() {
               )}
 
               <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
-                <button
-                  className="btn btn-primary flex-1"
-                  onClick={placeBid}
-                  disabled={iAmLeader || remainingMs <= 0}
-                >
+                <button className="btn btn-primary flex-1" onClick={placeBid} disabled={iAmLeader || remainingMs <= 0}>
                   {iAmLeader
                     ? <><Check size={14} /> You hold the highest bid</>
                     : <><Gavel size={14} /> Bid {money(openingBid)}</>}
                 </button>
-                <button className="btn flex-1" onClick={passLot}>
-                  {lot.leader ? `Sell to ${leaderTeam?.short ?? 'leader'}` : 'Pass / unsold'}
-                </button>
+                {!lot.leader && (
+                  <button className="btn flex-1" onClick={passLot}>
+                    Pass / unsold
+                  </button>
+                )}
               </div>
               <p className="relative mt-2 text-[10px] text-slate-500">
                 Every accepted bid restarts the full countdown. The hammer falls only when the clock runs out without another bid.
