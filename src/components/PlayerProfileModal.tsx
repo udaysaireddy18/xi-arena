@@ -1,11 +1,11 @@
 import { ExternalLink } from 'lucide-react'
-import { DATASET, getPlayerPhoto } from '../data'
+import { DATASET, getPlayerPhotoFor } from '../data'
 import type { Player } from '../types'
 import { compactNumber, formatSalary } from '../lib/utils'
 import { Avatar, Modal, RoleBadge, SourceNote } from './ui'
 
 export function PlayerProfileModal({ player, open, onClose }: { player: Player | null; open: boolean; onClose: () => void }) {
-  const photo = player ? getPlayerPhoto(player.id) : undefined
+  const photo = player ? getPlayerPhotoFor(player) : undefined
   return (
     <Modal open={open} onClose={onClose} title="Player profile">
       {player && (

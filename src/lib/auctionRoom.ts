@@ -425,6 +425,21 @@ export function finalizeExpired(state: RoomState, now = Date.now()): RoomCommand
   return { state: closeLot(state, now), events: [], changed: true }
 }
 
+/**
+ * The host pauses the lot clock while the cinematic marquee intro is on screen,
+ * then extends the deadline by the pause length so no bidding time is lost.
+ */
+export function extendLotClock(state: RoomState, extensionMs: number, now = Date.now()): RoomCommandResult {
+  if (state.phase !== 'live' || !state.lot) return { state, events: [], changed: false }
+  const extension = Math.max(0, Math.round(extensionMs))
+  if (!extension) return { state, events: [], changed: false }
+  return {
+    state: touch({ ...state, lot: { ...state.lot, endsAt: state.lot.endsAt + extension } }, now),
+    events: [],
+    changed: true,
+  }
+}
+
 function isHost(state: RoomState, teamId: string): boolean {
   return teamId === state.hostId
 }

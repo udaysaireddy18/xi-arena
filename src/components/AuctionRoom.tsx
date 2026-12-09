@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Gavel, RotateCcw, Shield, Sparkles, Users, Wallet, X } from 'lucide-react'
 import { FRANCHISES } from '../data'
 import { useArena } from '../state/ArenaContext'
@@ -6,7 +6,7 @@ import type { Franchise, Player } from '../types'
 import { cx, hashString } from '../lib/utils'
 import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
 import { AuctionModePicker, LotHero, MarqueeReveal, MiniAuction2026Sources, RetentionPreview } from './AuctionShowcase'
-import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, makeAuctionPool, marketPriceOf, purseFor, retentionFor, round2 } from '../lib/auctionRoom'
+import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, lotDurationOf, makeAuctionPool, marketPriceOf, purseFor, retentionFor, round2 } from '../lib/auctionRoom'
 import type { AuctionMode } from '../lib/auctionRoom'
 
 type AuctionPlayer = Player & { teamCode: string }
@@ -44,6 +44,7 @@ interface Lot {
   current: number
   leader: string | null
   bids: Bid[]
+  endsAt: number
 }
 
 interface LogEntry {
@@ -79,7 +80,14 @@ function roleCount(team: AuctionTeam, role: string): number {
 
 function makeLot(player: AuctionPlayer): Lot {
   const base = basePriceOf(player)
-  return { player, base, current: base, leader: null, bids: [] }
+  return {
+    player,
+    base,
+    current: base,
+    leader: null,
+    bids: [],
+    endsAt: Date.now() + lotDurationOf(player.id),
+  }
 }
 
 /** Highest price an AI franchise is willing to reach for this player. */
@@ -87,22 +95,31 @@ function ceilingFor(team: AuctionTeam, player: AuctionPlayer, base: number): num
   if (team.squad.length >= MAX_SQUAD) return 0
   if (player.isOverseas && overseasCount(team) >= MAX_OVERSEAS_SQUAD) return 0
 
-  const reserve = Math.max(0, TARGET_SQUAD - team.squad.length - 1) * MIN_PRICE
+  // Mini Auction 2026 franchises arrive with up to 22 retained players, so the
+  // legacy 13-player budget target would make them sit out almost every lot.
+  // The 2027 simulation budgets towards a fuller squad and applies a transparent
+  // auction premium over the published reserve price.
+  const is2027 = player.id.startsWith('i27-')
+  const targetSquad = is2027 ? 18 : TARGET_SQUAD
+  const reserve = Math.max(0, targetSquad - team.squad.length - 1) * MIN_PRICE
   const room = team.purse - reserve
   if (room < base) return 0
 
   // Valuations use the uncapped salary, so capping the opening bid at ₹2 Cr
   // does not make the AI value a superstar like a fringe player.
-  const market = Math.max(base, marketPriceOf(player))
+  const premium = player.role === 'All-rounder' ? 2.7 : player.role === 'Bowler' ? 2.5 : 2.2
+  const market = is2027
+    ? Math.max(base, round2(base * premium * (player.isOverseas ? 1.2 : 1)))
+    : Math.max(base, marketPriceOf(player))
   const roleMin = player.role === 'Wicketkeeper' ? 1 : player.role === 'All-rounder' ? 2 : 4
   const quota = player.role === 'Wicketkeeper' ? 2 : player.role === 'All-rounder' ? 3 : 5
   const have = roleCount(team, player.role)
   let need = have < roleMin ? 1.3 : have < quota ? 1.1 : 0.92
-  if (team.squad.length >= TARGET_SQUAD && have >= roleMin) need *= 0.55
+  if (team.squad.length >= targetSquad && have >= roleMin) need *= 0.55
   const overseasNeed = player.isOverseas ? (overseasCount(team) < 4 ? 1.05 : 0.94) : 1
   const jitter = 1 + ((hashString(`${player.id}:${team.code}`) % 1000) / 1000) * 0.6
 
-  const slotsLeft = Math.max(1, TARGET_SQUAD - team.squad.length)
+  const slotsLeft = Math.max(1, targetSquad - team.squad.length)
   const perSlot = room / slotsLeft
   const slotCap = Math.max(base * 1.05, perSlot * 1.8)
   const cap = Math.min(market + Math.max(2, market * 0.6), market * 2.2, room, slotCap)
@@ -169,6 +186,121 @@ export function AuctionRoom() {
   const [lot, setLot] = useState<Lot | null>(null)
   const [log, setLog] = useState<LogEntry[]>([])
   const logKey = useRef(1)
+  const [now, setNow] = useState(() => Date.now())
+  const lotRef = useRef<Lot | null>(null)
+  const aiTimer = useRef<number | null>(null)
+  const closingRef = useRef(false)
+
+  useEffect(() => {
+    lotRef.current = lot
+  }, [lot])
+
+  useEffect(() => {
+    if (!started || finished) return
+    const timer = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(timer)
+  }, [started, finished])
+
+  useEffect(() => () => {
+    if (aiTimer.current) window.clearTimeout(aiTimer.current)
+  }, [])
+
+  function clearAiTimer() {
+    if (aiTimer.current) {
+      window.clearTimeout(aiTimer.current)
+      aiTimer.current = null
+    }
+  }
+
+  /**
+   * A real auction has an auctioneer opening the lot and rivals countering.
+   * This schedules one AI response per accepted bid, after a short beat, so the
+   * price visibly climbs instead of resolving in a single click.
+   */
+  function scheduleAiResponse(currentLot: Lot, snapshotTeams: AuctionTeam[]) {
+    clearAiTimer()
+    const delay = 650 + Math.floor(Math.random() * 700)
+    aiTimer.current = window.setTimeout(() => {
+      const live = lotRef.current
+      if (!live || live.player.id !== currentLot.player.id || closingRef.current) return
+      if (live.leader === null) return
+      const target = nextBid(live.current)
+      const challengers = snapshotTeams.filter((team) => !team.isUser)
+      const ceilings = new Map(challengers.map((team) => [team.code, ceilingFor(team, live.player, live.base)]))
+      const eligible = challengers.filter((team) => {
+        if (team.code === live.leader) return false
+        if ((ceilings.get(team.code) ?? 0) < target) return false
+        if (team.squad.length >= MAX_SQUAD) return false
+        if (live.player.isOverseas && overseasCount(team) >= MAX_OVERSEAS_SQUAD) return false
+        return true
+      })
+      if (eligible.length === 0) return
+      const challenger = pickChallenger(eligible, ceilings, live.player)
+      const accepted: Lot = {
+        ...live,
+        current: target,
+        leader: challenger.code,
+        bids: [...live.bids, { team: challenger.code, amount: target }],
+        endsAt: Date.now() + lotDurationOf(live.player.id),
+      }
+      setLot(accepted)
+      lotRef.current = accepted
+      setNow(Date.now())
+    }, delay)
+  }
+
+  /** Open the bidding when a new lot appears, so the room never looks frozen. */
+  function scheduleAiOpening(currentLot: Lot, snapshotTeams: AuctionTeam[]) {
+    clearAiTimer()
+    const delay = 1200 + Math.floor(Math.random() * 900)
+    aiTimer.current = window.setTimeout(() => {
+      const live = lotRef.current
+      if (!live || live.player.id !== currentLot.player.id || live.leader !== null || closingRef.current) return
+      const challengers = snapshotTeams.filter((team) => !team.isUser)
+      const ceilings = new Map(challengers.map((team) => [team.code, ceilingFor(team, live.player, live.base)]))
+      const eligible = challengers.filter((team) => {
+        if ((ceilings.get(team.code) ?? 0) < live.base) return false
+        if (team.squad.length >= MAX_SQUAD) return false
+        if (live.player.isOverseas && overseasCount(team) >= MAX_OVERSEAS_SQUAD) return false
+        return true
+      })
+      if (eligible.length === 0) return
+      const challenger = pickChallenger(eligible, ceilings, live.player)
+      const accepted: Lot = {
+        ...live,
+        current: live.base,
+        leader: challenger.code,
+        bids: [{ team: challenger.code, amount: live.base }],
+        endsAt: Date.now() + lotDurationOf(live.player.id),
+      }
+      setLot(accepted)
+      lotRef.current = accepted
+      setNow(Date.now())
+    }, delay)
+  }
+
+  function closeCurrentLot() {
+    const live = lotRef.current
+    if (!live || closingRef.current) return
+    closingRef.current = true
+    clearAiTimer()
+    finalizeSale(live, live.leader, live.current)
+  }
+
+  /**
+   * The cinematic marquee intro pauses the lot clock: the full countdown starts
+   * once the user dismisses the spotlight, so an intro never eats bidding time.
+   */
+  function dismissMarquee() {
+    setMarquee(null)
+    const live = lotRef.current
+    if (!live) return
+    const fresh: Lot = { ...live, endsAt: Date.now() + lotDurationOf(live.player.id) }
+    setLot(fresh)
+    lotRef.current = fresh
+    setNow(Date.now())
+    if (live.leader === null) scheduleAiOpening(fresh, teams)
+  }
 
   const previewUser = FRANCHISES.find((franchise) => franchise.code === myTeamCode) ?? FRANCHISES[0]
   const previewOthers = FRANCHISES.filter((franchise) => franchise.code !== previewUser.code).slice(0, Math.max(0, teamCount - 1))
@@ -196,7 +328,7 @@ export function AuctionRoom() {
     const orderedPool = makeAuctionPool(seed, mode, retainedIds)
     const purse = purseFor(mode)
 
-    setTeams(selected.map((franchise) => {
+    const selectedTeams: AuctionTeam[] = selected.map((franchise) => {
       const retained = retainedByTeam.get(franchise.code) ?? []
       const spent = retained.reduce((total, entry) => total + entry.price, 0)
       return {
@@ -208,18 +340,28 @@ export function AuctionRoom() {
         squad: retained,
         isUser: franchise.code === user.code,
       }
-    }))
+    })
+
+    setTeams(selectedTeams)
     setPool(orderedPool)
     setIndex(0)
+    closingRef.current = false
     const first = orderedPool[0]
-    setLot(first ? makeLot(first) : null)
-    setMarquee(first && isMarqueePlayer(first.id) ? first : null)
+    const firstLot = first ? makeLot(first) : null
+    const firstIsMarquee = Boolean(first && isMarqueePlayer(first.id))
+    setLot(firstLot)
+    lotRef.current = firstLot
+    setNow(Date.now())
+    setMarquee(firstIsMarquee ? first : null)
     setLog([])
     setFinished(false)
     setStarted(true)
+    if (firstLot && !firstIsMarquee) scheduleAiOpening(firstLot, selectedTeams)
   }
 
   function resetAuction() {
+    clearAiTimer()
+    closingRef.current = false
     setStarted(false)
     setFinished(false)
     setTeams([])
@@ -230,7 +372,9 @@ export function AuctionRoom() {
     setMarquee(null)
   }
 
-  function advanceAuction() {
+  function advanceAuction(nextTeams: AuctionTeam[] = teams) {
+    clearAiTimer()
+    closingRef.current = false
     const next = index + 1
     if (next >= pool.length) {
       setIndex(next)
@@ -239,43 +383,53 @@ export function AuctionRoom() {
       return
     }
     const nextPlayer = pool[next]
+    const nextLot = makeLot(nextPlayer)
+    const nextIsMarquee = isMarqueePlayer(nextPlayer.id)
     setIndex(next)
-    setLot(makeLot(nextPlayer))
-    setMarquee(isMarqueePlayer(nextPlayer.id) ? nextPlayer : null)
+    setLot(nextLot)
+    lotRef.current = nextLot
+    setNow(Date.now())
+    setMarquee(nextIsMarquee ? nextPlayer : null)
+    if (!nextIsMarquee) scheduleAiOpening(nextLot, nextTeams)
   }
 
-  function finalizeSale(teamCode: string | null, amount: number) {
-    if (!lot) return
+  function finalizeSale(currentLot: Lot, teamCode: string | null, amount: number) {
     const buyer = teamCode ? teams.find((candidate) => candidate.code === teamCode) : undefined
     const entry: LogEntry = {
       key: logKey.current++,
-      player: lot.player.name,
+      player: currentLot.player.name,
       team: teamCode,
       amount,
       status: teamCode ? 'sold' : 'unsold',
     }
 
+    let nextTeams = teams
     if (teamCode) {
-      setTeams((previous) => previous.map((candidate) => candidate.code === teamCode
+      nextTeams = teams.map((candidate) => candidate.code === teamCode
         ? {
             ...candidate,
             purse: round2(candidate.purse - amount),
-            squad: [...candidate.squad, { player: lot.player, price: amount }],
+            squad: [...candidate.squad, { player: currentLot.player, price: amount }],
           }
-        : candidate))
-      notify(`${lot.player.name} sold to ${buyer?.short ?? teamCode} for ${money(amount)}.`, 'success')
+        : candidate)
+      setTeams(nextTeams)
+      notify(`${currentLot.player.name} sold to ${buyer?.short ?? teamCode} for ${money(amount)}.`, 'success')
     } else {
-      notify(`${lot.player.name} goes unsold.`, 'info')
+      notify(`${currentLot.player.name} goes unsold.`, 'info')
     }
 
     setLog((previous) => [entry, ...previous])
-    advanceAuction()
+    advanceAuction(nextTeams)
   }
 
   function placeBid() {
-    if (!lot || finished) return
+    if (!lot || finished || closingRef.current) return
     const me = teams.find((candidate) => candidate.isUser)
     if (!me) return
+    if (lot.leader === me.code) {
+      notify('You already hold the highest bid. Wait for a rival to raise it.', 'info')
+      return
+    }
 
     const amount = lot.leader ? nextBid(lot.current) : lot.base
     const reserve = Math.max(0, MIN_SQUAD - me.squad.length - 1) * MIN_PRICE
@@ -286,47 +440,32 @@ export function AuctionRoom() {
       return
     }
 
-    const result = runBids({
-      startBid: amount,
-      startLeader: me.code,
-      teams,
-      player: lot.player,
-      base: lot.base,
-      includeUser: false,
-      initialBids: [...lot.bids, { team: me.code, amount }],
-    })
-
-    if (result.leader === me.code) {
-      finalizeSale(me.code, result.current)
-      return
+    const accepted: Lot = {
+      ...lot,
+      current: amount,
+      leader: me.code,
+      bids: [...lot.bids, { team: me.code, amount }],
+      endsAt: Date.now() + lotDurationOf(lot.player.id),
     }
-
-    const leader = teams.find((candidate) => candidate.code === result.leader)
-    setLot({ ...lot, current: result.current, leader: result.leader, bids: result.bids })
-    notify(`Outbid — ${leader?.short ?? result.leader} is now at ${money(result.current)}.`, 'info')
+    setLot(accepted)
+    lotRef.current = accepted
+    setNow(Date.now())
+    notify(`Bid ${money(amount)} on ${lot.player.name}.`, 'info')
+    scheduleAiResponse(accepted, teams)
   }
 
   function passLot() {
-    if (!lot || finished) return
-    if (lot.leader) {
-      finalizeSale(lot.leader, lot.current)
-      return
-    }
-    // Nobody has opened the lot yet: let the AI room bid, then close it.
-    const result = runBids({
-      startBid: lot.base,
-      startLeader: null,
-      teams,
-      player: lot.player,
-      base: lot.base,
-      includeUser: false,
-    })
-    if (result.leader) finalizeSale(result.leader, result.current)
-    else finalizeSale(null, 0)
+    if (!lot || finished || closingRef.current) return
+    closingRef.current = true
+    clearAiTimer()
+    if (lot.leader) finalizeSale(lot, lot.leader, lot.current)
+    else finalizeSale(lot, null, 0)
   }
 
   function simulateRest() {
     if (!lot && finished) return
+    closingRef.current = true
+    clearAiTimer()
     const localTeams = teams.map((candidate) => ({ ...candidate, squad: [...candidate.squad] }))
     const entries: LogEntry[] = []
     let cursor = index
@@ -352,10 +491,21 @@ export function AuctionRoom() {
     setLog((previous) => [...entries.reverse(), ...previous])
     setIndex(cursor)
     setLot(null)
+    lotRef.current = null
     setFinished(true)
     setMarquee(null)
     notify('The remaining lots were simulated to completion.', 'success')
   }
+
+  // The hammer falls when a full countdown passes without a bid. The clock is
+  // paused while the cinematic marquee intro is on screen.
+  useEffect(() => {
+    if (!started || finished || !lot || marquee) return
+    if (now < lot.endsAt) return
+    closeCurrentLot()
+    // closeCurrentLot only reads refs; re-running on every tick is harmless.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, started, finished, lot, marquee])
 
   if (!started) {
     return (
@@ -456,6 +606,13 @@ export function AuctionRoom() {
   const buyers = lot?.bids.length ?? 0
   const progress = pool.length === 0 ? 0 : (index / pool.length) * 100
   const openingBid = lot ? (lot.leader ? nextBid(lot.current) : lot.base) : 0
+  const iAmLeader = Boolean(lot?.leader && me && lot.leader === me.code)
+  const lotDuration = lot ? lotDurationOf(lot.player.id) : 0
+  // While the marquee spotlight is open the clock is paused, so the visible
+  // countdown holds at the full lot duration instead of draining behind the intro.
+  const remainingMs = lot ? (marquee ? lotDuration : Math.max(0, Math.min(lotDuration, lot.endsAt - now))) : 0
+  const remainingSeconds = Math.ceil(remainingMs / 1000)
+  const timerPct = lotDuration ? Math.max(0, Math.min(100, (remainingMs / lotDuration) * 100)) : 0
 
   return (
     <div className="space-y-5">
@@ -470,7 +627,7 @@ export function AuctionRoom() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-sm" onClick={simulateRest}><Sparkles size={13} /> Simulate rest</button>
-          <button className="btn btn-sm" onClick={() => setFinished(true)}><Check size={13} /> End auction</button>
+          <button className="btn btn-sm" onClick={() => { clearAiTimer(); setMarquee(null); setFinished(true) }}><Check size={13} /> End auction</button>
         </div>
       </div>
 
@@ -490,22 +647,54 @@ export function AuctionRoom() {
                   ]}
                   right={(
                     <div className="text-right">
-                      <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Lot</div>
-                      <div className="display text-2xl font-black text-white">{Math.min(index + 1, pool.length)}</div>
-                      <div className="mono mt-1 text-[8px] uppercase tracking-[0.14em] text-slate-500">{AUCTION_MODE_LABEL[mode]}</div>
+                      <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Time left</div>
+                      <div className={cx('display text-3xl font-black', remainingMs < 4000 ? 'text-amber-300' : 'text-white')}>{Math.max(0, remainingSeconds)}s</div>
+                      <div className="mono mt-1 text-[8px] uppercase tracking-[0.14em] text-slate-500">Lot {Math.min(index + 1, pool.length)} · {AUCTION_MODE_LABEL[mode]}</div>
                     </div>
                   )}
                 />
               </div>
 
+              <div className="relative mt-4"><Meter value={timerPct} color={remainingMs < 4000 ? '#f5c451' : undefined} /></div>
+
+              <div className="relative mt-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-white/[0.07] bg-black/25 px-4 py-3">
+                <div>
+                  <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Live bid</div>
+                  <div key={lot.current} className="live-bid display text-3xl font-black text-amber-300">{money(lot.current)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Highest bidder</div>
+                  <div className="text-sm font-bold" style={{ color: leaderTeam?.colors.primary ?? '#8ea3b3' }}>
+                    {leaderTeam ? `${leaderTeam.short}${leaderTeam.isUser ? ' · You' : ''}` : 'Waiting for a bid'}
+                  </div>
+                  <div className="mono text-[9px] text-slate-500">{lot.bids.length} bid{lot.bids.length === 1 ? '' : 's'} · clock resets on every bid</div>
+                </div>
+              </div>
+
+              {lot.leader && remainingMs > 0 && remainingMs <= 4000 && (
+                <p className="relative mt-2 text-[11px] font-semibold text-amber-300">
+                  {remainingMs <= 2000 ? `Going twice at ${money(lot.current)}…` : `Going once at ${money(lot.current)}…`}
+                </p>
+              )}
+
               <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
-                <button className="btn btn-primary flex-1" onClick={placeBid}>
-                  <Gavel size={14} /> Bid {money(openingBid)}
+                <button
+                  className="btn btn-primary flex-1"
+                  onClick={placeBid}
+                  disabled={iAmLeader || remainingMs <= 0}
+                >
+                  {iAmLeader
+                    ? <><Check size={14} /> You hold the highest bid</>
+                    : <><Gavel size={14} /> Bid {money(openingBid)}</>}
                 </button>
                 <button className="btn flex-1" onClick={passLot}>
                   {lot.leader ? `Sell to ${leaderTeam?.short ?? 'leader'}` : 'Pass / unsold'}
                 </button>
               </div>
+              <p className="relative mt-2 text-[10px] text-slate-500">
+                Every accepted bid restarts the full countdown. The hammer falls only when the clock runs out without another bid.
+              </p>
+              {iAmLeader && <p className="relative mt-1 text-[10px] text-emerald-300">You are leading this lot. Waiting for a rival bid…</p>}
 
               <div className="relative mt-4 rounded-xl border border-white/[0.07] bg-black/20 p-3">
                 <div className="mono text-[9px] uppercase tracking-[0.16em] text-slate-500">Bid log</div>
@@ -605,6 +794,7 @@ export function AuctionRoom() {
                 <div className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
                   {me.squad.map((entry) => (
                     <div key={entry.player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+                      <PlayerThumb player={entry.player} size={28} accent={me.colors.primary} />
                       <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">{entry.player.name}</span>
                       <span className="mono text-[9px] text-slate-500">{entry.player.role}</span>
                       <span className="mono text-[10px] text-amber-300">{money(entry.price)}</span>
@@ -617,7 +807,7 @@ export function AuctionRoom() {
         </div>
       </div>
 
-      <MarqueeReveal player={marquee} onDone={() => setMarquee(null)} />
+      <MarqueeReveal player={marquee} onDone={dismissMarquee} />
     </div>
   )
 }

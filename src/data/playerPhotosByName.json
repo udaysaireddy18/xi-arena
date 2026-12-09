@@ -1,0 +1,862 @@
+{
+  "ruturaj gaikwad": {
+    "name": "Ruturaj Gaikwad",
+    "src": "/player-photos/p27-ruturajgaikwad.jpeg",
+    "title": "Ruturaj Gaikwad.jpeg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ruturaj_Gaikwad.jpeg",
+    "year": "2023"
+  },
+  "sanju samson": {
+    "name": "Sanju Samson",
+    "src": "/player-photos/p27-sanjusamson.jpg",
+    "title": "Sanju Samson in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sanju_Samson_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "shivam dube": {
+    "name": "Shivam Dube",
+    "src": "/player-photos/p27-shivamdube.jpg",
+    "title": "Shivam Dube in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shivam_Dube_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "anshul kamboj": {
+    "name": "Anshul Kamboj",
+    "src": "/player-photos/p27-anshulkamboj.jpg",
+    "title": "Anshul Kamboj.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anshul_Kamboj.jpg",
+    "year": "2026"
+  },
+  "jamie overton": {
+    "name": "Jamie Overton",
+    "src": "/player-photos/p27-jamieoverton.jpg",
+    "title": "Jamie Overton.jpg",
+    "credit": "Harrias",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jamie_Overton.jpg",
+    "year": "2013"
+  },
+  "shreyas gopal": {
+    "name": "Shreyas Gopal",
+    "src": "/player-photos/p27-shreyasgopal.png",
+    "title": "Rajasthan Royals player Shreyas Gopal in a post-match presentation during 2019 Indian Premier League.png",
+    "credit": "CRICKETNEXT",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rajasthan_Royals_player_Shreyas_Gopal_in_a_post-match_presentation_during_2019_Indian_Premier_League.png",
+    "year": "2019"
+  },
+  "axar patel": {
+    "name": "Axar Patel",
+    "src": "/player-photos/p27-axarpatel.jpg",
+    "title": "Axar.Patel.jpg",
+    "credit": "Anand Anil",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Axar.Patel.jpg",
+    "year": "2017"
+  },
+  "rishabh pant": {
+    "name": "Rishabh Pant",
+    "src": "/player-photos/p27-rishabhpant.jpg",
+    "title": "Rishabh Pant.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rishabh_Pant.jpg",
+    "year": "2024"
+  },
+  "kl rahul": {
+    "name": "KL Rahul",
+    "src": "/player-photos/p27-klrahul.JPG",
+    "title": "LOKESH RAHUL-15573141953 (cropped).JPG",
+    "credit": "NAPARAZZI",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LOKESH_RAHUL-15573141953_(cropped).JPG",
+    "year": "2015"
+  },
+  "kyle jamieson": {
+    "name": "Kyle Jamieson",
+    "src": "/player-photos/p27-kylejamieson.jpg",
+    "title": "Kyle Jamieson 2015 (cropped).jpg",
+    "credit": "Photographer - David Hollander",
+    "license": "CC BY 3.0 nz",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/nz/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kyle_Jamieson_2015_(cropped).jpg",
+    "year": "2015"
+  },
+  "lungi ngidi": {
+    "name": "Lungi Ngidi",
+    "src": "/player-photos/p27-lungingidi.jpg",
+    "title": "Lungi Ngidi.jpg",
+    "credit": "Starc99",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lungi_Ngidi.jpg",
+    "year": "2023"
+  },
+  "prithvi shaw": {
+    "name": "Prithvi Shaw",
+    "src": "/player-photos/p27-prithvishaw.png",
+    "title": "Prithvi shaw.png",
+    "credit": "CRICKETNEXT",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prithvi_shaw.png",
+    "year": "2021"
+  },
+  "rashid khan": {
+    "name": "Rashid Khan",
+    "src": "/player-photos/p27-rashidkhan.jpg",
+    "title": "Rashid Khan.jpg",
+    "credit": "Afghanistan Cricket Board",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rashid_Khan.jpg",
+    "year": "2021"
+  },
+  "shubman gill": {
+    "name": "Shubman Gill",
+    "src": "/player-photos/p27-shubmangill.jpg",
+    "title": "Shubman Gill 2023 (cropped).jpg",
+    "credit": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shubman_Gill_2023_(cropped).jpg",
+    "year": "2023"
+  },
+  "jos buttler": {
+    "name": "Jos Buttler",
+    "src": "/player-photos/p27-josbuttler.JPG",
+    "title": "Jos buttler.JPG",
+    "credit": "Harrias",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jos_buttler.JPG",
+    "year": "2010"
+  },
+  "mohammed siraj": {
+    "name": "Mohammed Siraj",
+    "src": "/player-photos/p27-mohammedsiraj.jpg",
+    "title": "Mohammad Siraj in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mohammad_Siraj_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "kagiso rabada": {
+    "name": "Kagiso Rabada",
+    "src": "/player-photos/p27-kagisorabada.jpg",
+    "title": "Rabada.jpg",
+    "credit": "Blue Square Thing",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rabada.jpg",
+    "year": "2016"
+  },
+  "prasidh krishna": {
+    "name": "Prasidh Krishna",
+    "src": "/player-photos/p27-prasidhkrishna.jpg",
+    "title": "Prasidh Krishna.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prasidh_Krishna.jpg",
+    "year": "2026"
+  },
+  "jason holder": {
+    "name": "Jason Holder",
+    "src": "/player-photos/p27-jasonholder.jpg",
+    "title": "Jason Holder.jpg",
+    "credit": "CRICKETNEXT",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jason_Holder.jpg",
+    "year": "2022"
+  },
+  "washington sundar": {
+    "name": "Washington Sundar",
+    "src": "/player-photos/p27-washingtonsundar.jpg",
+    "title": "Washington Sundar.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Washington_Sundar.jpg",
+    "year": "2019"
+  },
+  "sai kishore": {
+    "name": "Sai Kishore",
+    "src": "/player-photos/p27-saikishore.jpg",
+    "title": "Sai Kishore.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sai_Kishore.jpg",
+    "year": "2019"
+  },
+  "sunil narine": {
+    "name": "Sunil Narine",
+    "src": "/player-photos/p27-sunilnarine.jpg",
+    "title": "Sunil Narine.jpg",
+    "credit": "Kolkata Knight Riders - Official",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sunil_Narine.jpg",
+    "year": "2014"
+  },
+  "manish pandey": {
+    "name": "Manish Pandey",
+    "src": "/player-photos/p27-manishpandey.jpg",
+    "title": "Manish Pandey (1).jpg",
+    "credit": "Kolkata Knight Riders - Official",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Manish_Pandey_(1).jpg",
+    "year": ""
+  },
+  "kuldeep yadav": {
+    "name": "Kuldeep Yadav",
+    "src": "/player-photos/p27-kuldeepyadav.jpg",
+    "title": "Kuldeep Yadav in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kuldeep_Yadav_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "josh inglis": {
+    "name": "Josh Inglis",
+    "src": "/player-photos/p27-joshinglis.png",
+    "title": "Josh Inglis The Test clip.png",
+    "credit": "Prime Video AU & NZ",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Josh_Inglis_The_Test_clip.png",
+    "year": "2023"
+  },
+  "mitchell marsh": {
+    "name": "Mitchell Marsh",
+    "src": "/player-photos/p27-mitchellmarsh.jpg",
+    "title": "Mitchell Marsh.jpg",
+    "credit": "www.davidmolloyphotography.com",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mitchell_Marsh.jpg",
+    "year": "2018"
+  },
+  "sam curran": {
+    "name": "Sam Curran",
+    "src": "/player-photos/p27-samcurran.jpg",
+    "title": "The Prime Minister welcomes the World Cup winning cricketers (52764650104) - Sam Curran (cropped).jpg",
+    "credit": "Number 10",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Prime_Minister_welcomes_the_World_Cup_winning_cricketers_(52764650104)_-_Sam_Curran_(cropped).jpg",
+    "year": "2023"
+  },
+  "aiden markram": {
+    "name": "Aiden Markram",
+    "src": "/player-photos/p27-aidenmarkram.jpg",
+    "title": "Aiden Markram.jpg",
+    "credit": "Marcel Sigg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aiden_Markram.jpg",
+    "year": "2018"
+  },
+  "jasprit bumrah": {
+    "name": "Jasprit Bumrah",
+    "src": "/player-photos/p27-jaspritbumrah.jpg",
+    "title": "Jasprit Bumrah in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jasprit_Bumrah_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "arshdeep singh": {
+    "name": "Arshdeep Singh",
+    "src": "/player-photos/p27-arshdeepsingh.jpg",
+    "title": "Arshdeep Singh in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arshdeep_Singh_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "suryakumar yadav": {
+    "name": "Suryakumar Yadav",
+    "src": "/player-photos/p27-suryakumaryadav.jpg",
+    "title": "Suryakumar Yadav (1).jpg",
+    "credit": "Kolkata Knight Riders - Official",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Suryakumar_Yadav_(1).jpg",
+    "year": ""
+  },
+  "rohit sharma": {
+    "name": "Rohit Sharma",
+    "src": "/player-photos/p27-rohitsharma.jpg",
+    "title": "Rohit Sharma in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rohit_Sharma_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "tilak varma": {
+    "name": "Tilak Varma",
+    "src": "/player-photos/p27-tilakvarma.png",
+    "title": "Tilak Varma in March 2026.png",
+    "credit": "Buchi Babu Sana",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tilak_Varma_in_March_2026.png",
+    "year": "2026"
+  },
+  "quinton de kock": {
+    "name": "Quinton de Kock",
+    "src": "/player-photos/p27-quintondekock.jpg",
+    "title": "QUINTON DE KOCK (15085160584).jpg",
+    "credit": "NAPARAZZI",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:QUINTON_DE_KOCK_(15085160584).jpg",
+    "year": "2014"
+  },
+  "shreyas iyer": {
+    "name": "Shreyas Iyer",
+    "src": "/player-photos/p27-shreyasiyer.jpg",
+    "title": "Shreyas Iyer 2021.jpg",
+    "credit": "247 Entertainment",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shreyas_Iyer_2021.jpg",
+    "year": "2021"
+  },
+  "yuzvendra chahal": {
+    "name": "Yuzvendra Chahal",
+    "src": "/player-photos/p27-yuzvendrachahal.jpg",
+    "title": "Yuzvendra Chahal in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yuzvendra_Chahal_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "hardik pandya": {
+    "name": "Hardik Pandya",
+    "src": "/player-photos/p27-hardikpandya.jpg",
+    "title": "Hardik Pandya in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hardik_Pandya_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "marcus stoinis": {
+    "name": "Marcus Stoinis",
+    "src": "/player-photos/p27-marcusstoinis.jpg",
+    "title": "2018.01.21.15.22.25-Stoinis (39081521620).jpg",
+    "credit": "www.davidmolloyphotography.com from Sydney, Australia",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2018.01.21.15.22.25-Stoinis_(39081521620).jpg",
+    "year": "2018"
+  },
+  "ben dwarshuis": {
+    "name": "Ben Dwarshuis",
+    "src": "/player-photos/p27-bendwarshuis.jpg",
+    "title": "20261111 Dwarshuis.jpg",
+    "credit": "QWisps",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20261111_Dwarshuis.jpg",
+    "year": "2026"
+  },
+  "yashasvi jaiswal": {
+    "name": "Yashasvi Jaiswal",
+    "src": "/player-photos/p27-yashasvijaiswal.jpg",
+    "title": "Yashasvi Jaiswal in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "ravindra jadeja": {
+    "name": "Ravindra Jadeja",
+    "src": "/player-photos/p27-ravindrajadeja.jpg",
+    "title": "Ravindra Jadeja in 2018.jpg",
+    "credit": "SR Vlogs",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ravindra_Jadeja_in_2018.jpg",
+    "year": "2022"
+  },
+  "dhruv jurel": {
+    "name": "Dhruv Jurel",
+    "src": "/player-photos/p27-dhruvjurel.jpg",
+    "title": "Dhruv Jurel.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dhruv_Jurel.jpg",
+    "year": "2026"
+  },
+  "mohammed shami": {
+    "name": "Mohammed Shami",
+    "src": "/player-photos/p27-mohammedshami.jpg",
+    "title": "Mohammed Shami (Indian Cricket team training SCG 2015).jpg",
+    "credit": "NAPARAZZI",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mohammed_Shami_(Indian_Cricket_team_training_SCG_2015).jpg",
+    "year": "2015"
+  },
+  "virat kohli": {
+    "name": "Virat Kohli",
+    "src": "/player-photos/p27-viratkohli.jpg",
+    "title": "Virat Kohli in PMO New Delhi.jpg",
+    "credit": "Prime Minister's Office",
+    "license": "GODL-India",
+    "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Virat_Kohli_in_PMO_New_Delhi.jpg",
+    "year": "2024"
+  },
+  "josh hazlewood": {
+    "name": "Josh Hazlewood",
+    "src": "/player-photos/p27-joshhazlewood.jpg",
+    "title": "RSA vs AUS Day 1 - Josh Hazlewood-1 (cropped).jpg",
+    "credit": "EGilham",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_1_-_Josh_Hazlewood-1_(cropped).jpg",
+    "year": "2026"
+  },
+  "phil salt": {
+    "name": "Phil Salt",
+    "src": "/player-photos/p27-philsalt.jpg",
+    "title": "2 02 Phil Salt.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2_02_Phil_Salt.jpg",
+    "year": "2022"
+  },
+  "venkatesh iyer": {
+    "name": "Venkatesh Iyer",
+    "src": "/player-photos/p27-venkateshiyer.png",
+    "title": "Venkatesh Iyer.png",
+    "credit": "Kolkata Knight Riders",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Venkatesh_Iyer.png",
+    "year": "2023"
+  },
+  "krunal pandya": {
+    "name": "Krunal Pandya",
+    "src": "/player-photos/p27-krunalpandya.jpg",
+    "title": "Krunal Pandya and Hardik Pandya (cropped) 1.jpg",
+    "credit": "Bollywood Hungama",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Krunal_Pandya_and_Hardik_Pandya_(cropped)_1.jpg",
+    "year": "2017"
+  },
+  "suyash sharma": {
+    "name": "Suyash Sharma",
+    "src": "/player-photos/p27-suyashsharma.png",
+    "title": "Suyash Sharma.png",
+    "credit": "Kolkata Knight Riders",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Suyash_Sharma.png",
+    "year": "2023"
+  },
+  "devdutt padikkal": {
+    "name": "Devdutt Padikkal",
+    "src": "/player-photos/p27-devduttpadikkal.jpg",
+    "title": "Devdutt Padikkal.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Devdutt_Padikkal.jpg",
+    "year": "2026"
+  },
+  "jacob duffy": {
+    "name": "Jacob Duffy",
+    "src": "/player-photos/p27-jacobduffy.jpg",
+    "title": "Jacob Duffy.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jacob_Duffy.jpg",
+    "year": "2026"
+  },
+  "pat cummins": {
+    "name": "Pat Cummins",
+    "src": "/player-photos/p27-patcummins.jpg",
+    "title": "RSA vs AUS Day 1 - Pat Cummins.jpg",
+    "credit": "EGilham",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_1_-_Pat_Cummins.jpg",
+    "year": "2026"
+  },
+  "ishan kishan": {
+    "name": "Ishan Kishan",
+    "src": "/player-photos/p27-ishankishan.jpg",
+    "title": "Ishan Kishan.jpg",
+    "credit": "Tata Ipl 2022",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ishan_Kishan.jpg",
+    "year": "2022"
+  },
+  "nitish kumar reddy": {
+    "name": "Nitish Kumar Reddy",
+    "src": "/player-photos/p27-nitishkumarreddy.jpg",
+    "title": "Nitish Kumar Reddy BGT 2024 (cropped) 2.jpg",
+    "credit": "WikiWanderer261",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nitish_Kumar_Reddy_BGT_2024_(cropped)_2.jpg",
+    "year": "2024"
+  },
+  "t. natarajan": {
+    "name": "T. Natarajan",
+    "src": "/player-photos/p27-tnatarajan.jpg",
+    "title": "T Natarajan.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:T_Natarajan.jpg",
+    "year": "2019"
+  },
+  "brydon carse": {
+    "name": "Brydon Carse",
+    "src": "/player-photos/p27-brydoncarse.jpg",
+    "title": "1 24 Brydon Carse.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_24_Brydon_Carse.jpg",
+    "year": "2023"
+  },
+  "shimron hetmyer": {
+    "name": "Shimron Hetmyer",
+    "src": "/player-photos/p27-shimronhetmyer.jpg",
+    "title": "Shimron Hetmyer.jpg",
+    "credit": "CRICKETNEXT",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shimron_Hetmyer.jpg",
+    "year": "2022"
+  },
+  "ben stokes": {
+    "name": "Ben Stokes",
+    "src": "/player-photos/p27-benstokes.jpg",
+    "title": "BEN STOKES (11704837023) (cropped).jpg",
+    "credit": "NAPARAZZI",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BEN_STOKES_(11704837023)_(cropped).jpg",
+    "year": "2014"
+  },
+  "rachin ravindra": {
+    "name": "Rachin Ravindra",
+    "src": "/player-photos/p27-rachinravindra.jpg",
+    "title": "Rachin Ravindra.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rachin_Ravindra.jpg",
+    "year": "2026"
+  },
+  "shai hope": {
+    "name": "Shai Hope",
+    "src": "/player-photos/p27-shaihope.jpg",
+    "title": "Shai Hope.jpg",
+    "credit": "CRICKETNEXT",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shai_Hope.jpg",
+    "year": ""
+  },
+  "akash deep": {
+    "name": "Akash Deep",
+    "src": "/player-photos/p27-akashdeep.jpg",
+    "title": "Akash Deep.jpg",
+    "credit": "JaumeBG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Akash_Deep.jpg",
+    "year": "2026"
+  },
+  "deepak chahar": {
+    "name": "Deepak Chahar",
+    "src": "/player-photos/p27-deepakchahar.jpg",
+    "title": "Deepak Chahar.jpg",
+    "credit": "G. D. GOENKA SCHOOL, AGRA",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Deepak_Chahar.jpg",
+    "year": "2019"
+  },
+  "jaydev unadkat": {
+    "name": "Jaydev Unadkat",
+    "src": "/player-photos/p27-jaydevunadkat.jpg",
+    "title": "2 09 Jaydev Unadkat 1.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2_09_Jaydev_Unadkat_1.jpg",
+    "year": "2024"
+  },
+  "trent boult": {
+    "name": "Trent Boult",
+    "src": "/player-photos/p27-trentboult.jpg",
+    "title": "Trent Boult.jpg",
+    "credit": "YellowMonkey/Blnguyen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Trent_Boult.jpg",
+    "year": "2009"
+  },
+  "tushar deshpande": {
+    "name": "Tushar Deshpande",
+    "src": "/player-photos/p27-tushardeshpande.jpg",
+    "title": "Tushar Deshpande.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tushar_Deshpande.jpg",
+    "year": "2019"
+  },
+  "mujeeb ur rahman": {
+    "name": "Mujeeb Ur Rahman",
+    "src": "/player-photos/p27-mujeeburrahman.jpg",
+    "title": "Mujeeb Ur Rahman celebrating.jpg",
+    "credit": "Afghanistan Cricket Board",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mujeeb_Ur_Rahman_celebrating.jpg",
+    "year": "2018"
+  },
+  "dan lawrence": {
+    "name": "Dan Lawrence",
+    "src": "/player-photos/p27-danlawrence.jpg",
+    "title": "Daniel Lawrence.jpg",
+    "credit": "Kroome111",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daniel_Lawrence.jpg",
+    "year": "2016"
+  },
+  "james coles": {
+    "name": "James Coles",
+    "src": "/player-photos/p27-jamescoles.jpg",
+    "title": "2 45 James Coles mugshot.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2_45_James_Coles_mugshot.jpg",
+    "year": "2025"
+  },
+  "will sutherland": {
+    "name": "Will Sutherland",
+    "src": "/player-photos/p27-willsutherland.png",
+    "title": "Will Sutherland 2023 BBL (cropped).png",
+    "credit": "@evermorestation on Twitter",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Will_Sutherland_2023_BBL_(cropped).png",
+    "year": "2023"
+  },
+  "umran malik": {
+    "name": "Umran Malik",
+    "src": "/player-photos/p27-umranmalik.jpg",
+    "title": "Umran Malik in GGM.jpg",
+    "credit": "Gorav Sharma",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Umran_Malik_in_GGM.jpg",
+    "year": "2023"
+  },
+  "sanvir singh": {
+    "name": "Sanvir Singh",
+    "src": "/player-photos/p27-sanvirsingh.jpg",
+    "title": "Sanvir Singh.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sanvir_Singh.jpg",
+    "year": "2019"
+  },
+  "ishant sharma": {
+    "name": "Ishant Sharma",
+    "src": "/player-photos/p27-ishantsharma.jpg",
+    "title": "Ishant Sharma 4.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ishant_Sharma_4.jpg",
+    "year": "2012"
+  },
+  "daniel sams": {
+    "name": "Daniel Sams",
+    "src": "/player-photos/p27-danielsams.jpg",
+    "title": "Daniel Sams Batting.jpg",
+    "credit": "Neb",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daniel_Sams_Batting.jpg",
+    "year": "2022"
+  },
+  "david wiese": {
+    "name": "David Wiese",
+    "src": "/player-photos/p27-davidwiese.jpg",
+    "title": "DAVID WIESE (15702924581).jpg",
+    "credit": "NAPARAZZI",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:DAVID_WIESE_(15702924581).jpg",
+    "year": "2014"
+  },
+  "mohammad nabi": {
+    "name": "Mohammad Nabi",
+    "src": "/player-photos/p27-mohammadnabi.jpg",
+    "title": "Mohammad Nabi-Australia.jpg",
+    "credit": "K Popal",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mohammad_Nabi-Australia.jpg",
+    "year": "2014"
+  },
+  "fazalhaq farooqi": {
+    "name": "Fazalhaq Farooqi",
+    "src": "/player-photos/p27-fazalhaqfarooqi.jpg",
+    "title": "Fazalhaq Farooqi.jpg",
+    "credit": "Afghanistan Cricket Board Official",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fazalhaq_Farooqi.jpg",
+    "year": "2021"
+  },
+  "gerald coetzee": {
+    "name": "Gerald Coetzee",
+    "src": "/player-photos/p27-geraldcoetzee.jpg",
+    "title": "RSA vs AUS Day 2 - Gerald Coetzee.jpg",
+    "credit": "EGilham",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg",
+    "year": "2026"
+  },
+  "umesh yadav": {
+    "name": "Umesh Yadav",
+    "src": "/player-photos/p27-umeshyadav.jpg",
+    "title": "Umesh Yadav.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Umesh_Yadav.jpg",
+    "year": "2012"
+  },
+  "will o'rourke": {
+    "name": "Will O'Rourke",
+    "src": "/player-photos/p27-willorourke.jpg",
+    "title": "2 14 Will O'Rourke mugshot.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2_14_Will_O%27Rourke_mugshot.jpg",
+    "year": "2025"
+  },
+  "anmolpreet singh": {
+    "name": "Anmolpreet Singh",
+    "src": "/player-photos/p27-anmolpreetsingh.jpg",
+    "title": "Anmolpreet Singh 2.jpg",
+    "credit": "Dee03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anmolpreet_Singh_2.jpg",
+    "year": "2019"
+  },
+  "manan vohra": {
+    "name": "Manan Vohra",
+    "src": "/player-photos/p27-mananvohra.jpg",
+    "title": "MananVohra Magic book of record.jpg",
+    "credit": "Magic Book of Record",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:MananVohra_Magic_book_of_record.jpg",
+    "year": "2023"
+  },
+  "billy stanlake": {
+    "name": "Billy Stanlake",
+    "src": "/player-photos/p27-billystanlake.jpg",
+    "title": "2018.02.03.19.47.57-Billy Stanlake (40429028151).jpg",
+    "credit": "www.davidmolloyphotography.com from Sydney, Australia",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2018.02.03.19.47.57-Billy_Stanlake_(40429028151).jpg",
+    "year": "2018"
+  },
+  "blair tickner": {
+    "name": "Blair Tickner",
+    "src": "/player-photos/p27-blairtickner.jpg",
+    "title": "1 03 Blair Tickner.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_03_Blair_Tickner.jpg",
+    "year": "2024"
+  },
+  "matthew potts": {
+    "name": "Matthew Potts",
+    "src": "/player-photos/p27-matthewpotts.jpg",
+    "title": "1 04 Matthew Potts.jpg",
+    "credit": "Dave Morton",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_04_Matthew_Potts.jpg",
+    "year": "2023"
+  },
+  "reece topley": {
+    "name": "Reece Topley",
+    "src": "/player-photos/p27-reecetopley.png",
+    "title": "Reece Topley.png",
+    "credit": "Kyle Andrews",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reece_Topley.png",
+    "year": "2015"
+  },
+  "richard gleeson": {
+    "name": "Richard Gleeson",
+    "src": "/player-photos/p27-richardgleeson.jpg",
+    "title": "Richard Gleeson.jpg",
+    "credit": "Charltonkyle",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Richard_Gleeson.jpg",
+    "year": "2016"
+  }
+}

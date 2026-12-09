@@ -1,5 +1,6 @@
 import raw from './ipl2025.json'
 import playerPhotosRaw from './playerPhotos.json'
+import playerPhotosByNameRaw from './playerPhotosByName.json'
 import type { Franchise, Player } from '../types'
 
 export interface PlayerPhoto {
@@ -51,6 +52,37 @@ export const FRANCHISES: Franchise[] = dataset.teams.map((team) => ({
   ...team,
   players: team.players.map((p: Player) => ({ ...p, photoUrl: null })),
 }))
+
+function normalizePlayerName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+/**
+ * The bundled photo manifest is keyed by IPL 2025 ids. Other seasons (for
+ * example the IPL 2027 shortlist) reuse the same freely licensed portrait when
+ * the player's name matches a 2025 record, instead of showing a blank card.
+ */
+const PLAYER_PHOTOS_BY_NAME = new Map<string, PlayerPhoto>()
+for (const franchise of FRANCHISES) {
+  for (const player of franchise.players) {
+    const photo = PLAYER_PHOTOS[player.id]
+    if (photo) PLAYER_PHOTOS_BY_NAME.set(normalizePlayerName(player.name), photo)
+  }
+}
+
+/**
+ * The IPL 2027 retention/shortlist dataset is keyed by `i27-*` ids, so it has
+ * its own name-keyed manifest of freely licensed portraits. The 2025 photos are
+ * merged last, which keeps the wider 2027 set authoritative when both exist.
+ */
+for (const [name, photo] of Object.entries(playerPhotosByNameRaw as Record<string, PlayerPhoto>)) {
+  PLAYER_PHOTOS_BY_NAME.set(normalizePlayerName((photo as PlayerPhoto & { name?: string }).name ?? name), photo)
+}
+
+export function getPlayerPhotoFor(player: { id: string; name: string } | null | undefined): PlayerPhoto | undefined {
+  if (!player) return undefined
+  return PLAYER_PHOTOS[player.id] ?? PLAYER_PHOTOS_BY_NAME.get(normalizePlayerName(player.name))
+}
 
 export function getTeam(code: string | null | undefined): Franchise | undefined {
   if (!code) return undefined

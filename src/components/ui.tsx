@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 import { useArena } from '../state/ArenaContext'
-import { ROLE_COLORS, getPlayerPhoto } from '../data'
+import { ROLE_COLORS, getPlayerPhotoFor } from '../data'
 import { cx, initials } from '../lib/utils'
 
 export function Panel({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
@@ -78,7 +78,7 @@ export function PlayerThumb({ player, size = 56, accent, className, eager }: {
   className?: string
   eager?: boolean
 }) {
-  const photo = getPlayerPhoto(player.id)
+  const photo = getPlayerPhotoFor(player)
   if (!photo) return <Avatar name={player.name} size={size} accent={accent} className={className} />
   return (
     <span

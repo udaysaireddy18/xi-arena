@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarClock, Crown, Shield, Sparkles, X } from 'lucide-react'
-import { FRANCHISES, getPlayerPhoto } from '../data'
+import { FRANCHISES, getPlayerPhotoFor } from '../data'
+import type { Franchise } from '../types'
 import { IPL2027_META, IPL2027_SHORTLIST } from '../data/ipl2027'
 import { PortraitCanvas } from './PortraitCanvas'
-import { Avatar, Kicker, StatTile } from './ui'
+import { Kicker, PlayerThumb, StatTile } from './ui'
 import { cx } from '../lib/utils'
 import {
   AUCTION_MODE_BLURB,
@@ -20,6 +21,23 @@ import {
 import type { AuctionMode, AuctionPlayer } from '../lib/auctionRoom'
 
 const MODE_ICON = { mega: Crown, mini: Shield, mini2026: CalendarClock } as const
+
+/**
+ * Shortlist players who are not attached to a franchise still need generated
+ * artwork. This neutral palette keeps every lot visual without inventing a team.
+ */
+const NEUTRAL_TEAM: Franchise = {
+  code: 'IPL',
+  name: 'IPL auction',
+  short: 'IPL',
+  city: '',
+  colors: { primary: '#35e6ff', secondary: '#f5c451', glow: '#35e6ff' },
+  ground: '',
+  officialCaptain: '',
+  monogram: 'IPL',
+  tagline: '',
+  players: [],
+}
 
 export function AuctionModePicker({ value, onChange }: { value: AuctionMode; onChange: (mode: AuctionMode) => void }) {
   return (
@@ -85,6 +103,7 @@ export function RetentionPreview({ franchiseCode, mode, title = 'Retained squad'
       <div className="mt-3 max-h-[240px] space-y-1.5 overflow-y-auto pr-1">
         {entries.map(({ player, price }) => (
           <div key={player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+            <PlayerThumb player={player} size={30} accent={franchise?.colors.primary} />
             <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">{player.name}</span>
             <span className="mono hidden text-[9px] text-slate-500 sm:inline">{player.role}{player.isOverseas ? ' · OS' : ''}</span>
             <span className="mono text-[10px] text-amber-300">{money(price)}</span>
@@ -155,7 +174,7 @@ interface LotHeroProps {
  * explicitly credited and linked; it is not presented as IPL 2025 action.
  */
 export function PlayerPhoto({ player, className, eager }: { player: AuctionPlayer; className?: string; eager?: boolean }) {
-  const photo = getPlayerPhoto(player.id)
+  const photo = getPlayerPhotoFor(player)
   if (!photo) return null
   return (
     <figure className={cx('player-photo', className)} onClick={(event) => event.stopPropagation()}>
@@ -181,7 +200,8 @@ export function PlayerPhoto({ player, className, eager }: { player: AuctionPlaye
  */
 export function LotHero({ player, accent = '#35e6ff', tiles, right, compact }: LotHeroProps) {
   const team = FRANCHISES.find((franchise) => franchise.code === player.teamCode)
-  const photo = getPlayerPhoto(player.id)
+  const artworkTeam = team ?? NEUTRAL_TEAM
+  const photo = getPlayerPhotoFor(player)
   const runs = player.stats.runs
   const wickets = player.stats.wickets
   const hasStats = runs !== undefined || wickets !== undefined
@@ -195,9 +215,7 @@ export function LotHero({ player, accent = '#35e6ff', tiles, right, compact }: L
           <PlayerPhoto player={player} />
         ) : (
           <>
-            {team
-              ? <PortraitCanvas player={player} team={team} className="lot-portrait-canvas" />
-              : <Avatar name={player.name} size={148} accent={accent} />}
+            <PortraitCanvas player={player} team={artworkTeam} className="lot-portrait-canvas" />
             <span className="lot-portrait-tag">Generated artwork · not a photograph</span>
           </>
         )}
@@ -284,7 +302,8 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
     <AnimatePresence>
       {player && (() => {
         const team = FRANCHISES.find((franchise) => franchise.code === player.teamCode)
-        const photo = getPlayerPhoto(player.id)
+        const artworkTeam = team ?? NEUTRAL_TEAM
+        const photo = getPlayerPhotoFor(player)
         const primary = team?.colors.primary ?? '#35e6ff'
         const secondary = team?.colors.secondary ?? '#f5c451'
         const is2027 = player.id.startsWith('i27-')
@@ -339,10 +358,8 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
                 >
                   {photo ? (
                     <PlayerPhoto player={player} eager />
-                  ) : team ? (
-                    <PortraitCanvas player={player} team={team} className="marquee-portrait-canvas" />
                   ) : (
-                    <Avatar name={player.name} size={260} accent={primary} />
+                    <PortraitCanvas player={player} team={artworkTeam} className="marquee-portrait-canvas" />
                   )}
                   <div className="marquee-portrait-glow" />
                 </motion.div>

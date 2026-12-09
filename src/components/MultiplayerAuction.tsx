@@ -17,6 +17,7 @@ import {
   createRoomState,
   currentBidOf,
   eventTopic,
+  extendLotClock,
   finalizeExpired,
   getAuctionPlayer,
   isMarqueePlayer,
@@ -93,6 +94,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const joinedRef = useRef(false)
   const lastHeartbeatRef = useRef(0)
   const lastMarqueeKey = useRef('')
+  const marqueeRef = useRef<AuctionPlayer | null>(null)
+  const marqueePauseRef = useRef<number | null>(null)
 
   useEffect(() => {
     codeRef.current = roomCode
@@ -114,6 +117,23 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     roomRef.current = next
     setRoom(next)
     publishState(next)
+  }
+
+  /**
+   * While the marquee spotlight is on screen the host's clock is paused. On
+   * dismissal the host extends the deadline by the pause, so the full countdown
+   * still belongs to bidders on every device.
+   */
+  function dismissMarquee() {
+    setMarquee(null)
+    marqueeRef.current = null
+    const startedAt = marqueePauseRef.current
+    marqueePauseRef.current = null
+    if (startedAt === null || !hostRef.current) return
+    const current = roomRef.current
+    if (!current) return
+    const result = extendLotClock(current, Date.now() - startedAt, Date.now())
+    if (result.changed) commit(result.state)
   }
 
   function runCommand(command: RoomCommand) {
@@ -197,6 +217,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     setLastStateAt(0)
     setBidPending(false)
     setMarquee(null)
+    marqueeRef.current = null
+    marqueePauseRef.current = null
     lastMarqueeKey.current = ''
   }
 
@@ -391,6 +413,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     if (!roomCode) return
     const timer = window.setInterval(() => {
       if (!hostRef.current) return
+      if (marqueeRef.current) return
       const current = roomRef.current
       if (!current || current.phase !== 'live' || !current.lot) return
       if (Date.now() < current.lot.endsAt) return
@@ -434,6 +457,8 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     const elapsed = Date.now() + (hostRef.current ? 0 : offsetRef.current) - room.lot.openedAt
     if (elapsed > 5000) return
     lastMarqueeKey.current = key
+    marqueeRef.current = player
+    marqueePauseRef.current = hostRef.current ? Date.now() : null
     setMarquee(player)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room?.lot?.openedAt, room?.lot?.playerId, room?.phase])
@@ -447,7 +472,9 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const currentBid = room?.lot ? currentBidOf(room.lot) : 0
   const offset = hostRef.current ? 0 : offsetRef.current
   const remainingMs = room?.lot
-    ? Math.max(0, Math.min(lotDurationOf(room.lot.playerId), room.lot.endsAt - (now + offset)))
+    ? (marquee
+      ? lotDurationOf(room.lot.playerId)
+      : Math.max(0, Math.min(lotDurationOf(room.lot.playerId), room.lot.endsAt - (now + offset))))
     : 0
   const remainingSeconds = Math.ceil(remainingMs / 1000)
   const leaderTeam = room?.lot?.leader ? room.teams.find((team) => team.id === room.lot?.leader) : undefined
@@ -982,6 +1009,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
                 <div className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
                   {teamPlayers(myTeam).map((player) => (
                     <div key={player.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+                      <PlayerThumb player={player} size={28} accent={franchiseOf(myTeam.franchise)?.colors.primary} />
                       <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">{player.name}</span>
                       <span className="mono text-[9px] text-slate-500">{player.role}</span>
                       <span className="mono text-[10px] text-amber-300">{money(myTeam.squad.find((entry) => entry.playerId === player.id)?.price ?? 0)}</span>
@@ -994,7 +1022,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
         </div>
       </div>
 
-      <MarqueeReveal player={marquee} onDone={() => setMarquee(null)} />
+      <MarqueeReveal player={marquee} onDone={dismissMarquee} />
     </div>
   )
 }
