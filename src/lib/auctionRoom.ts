@@ -20,7 +20,7 @@ export const AUCTION_MODE_LABEL: Record<AuctionMode, string> = {
 export const AUCTION_MODE_BLURB: Record<AuctionMode, string> = {
   mega: 'Full reset. Every team starts with 0 players and bids from the complete IPL 2025 priced pool.',
   mini: 'Legacy 2025 room. Each team keeps its four highest-priced players, then bids on everyone else.',
-  mini2026: 'Real IPL 2027 retained squads from the published lists, then the 282-player Mini Auction 2026 shortlist.',
+  mini2026: 'Real IPL 2027 retained squads, then the 282-player shortlist in its published set-wise order.',
 }
 
 /**
@@ -139,15 +139,18 @@ export function seededShuffle<T>(items: T[], seed: number): T[] {
   return copy
 }
 
-/** All priced, active players ordered stars-first, then the rest. */
+/**
+ * The priced active pool for a room. Mini Auction 2026 keeps the published
+ * set-wise shortlist order; Mega and legacy Mini open the star lots first.
+ */
 export function makeAuctionPool(seed: number, mode: AuctionMode = 'mega', excludedIds: Set<string> = new Set()): AuctionPlayer[] {
   if (mode === 'mini2026') {
-    // The published 282-player Mini Auction 2026 shortlist. The 25 players in
-    // the ₹2 Cr reserve bracket are spotlighted first, then the rest.
-    const active = IPL2027_SHORTLIST.filter((player) => !excludedIds.has(player.id))
-    const stars = active.filter((player) => player.basePrice >= 2)
-    const rest = active.filter((player) => player.basePrice < 2)
-    return [...seededShuffle(stars, seed), ...seededShuffle(rest, seed + 17)]
+    // Published 282-player Mini Auction 2026 shortlist, in its real order: set
+    // by set (BA1, AL1, WK1, FA1, SP1, ... USP3) and list order inside each set.
+    // No price-tier grouping or shuffle, so the room bids set-wise like the real auction.
+    return IPL2027_SHORTLIST
+      .filter((player) => !excludedIds.has(player.id))
+      .sort((a, b) => a.setNo - b.setNo || a.listNo - b.listNo)
   }
   const active = [...PLAYER_INDEX.values()].filter(
     (player) => !player.id.startsWith('i27-')

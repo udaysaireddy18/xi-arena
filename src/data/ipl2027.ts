@@ -91,6 +91,30 @@ export const IPL2027_MARQUEE_IDS = new Set(
   IPL2027_SHORTLIST.filter((player) => player.basePrice >= 2).map((player) => player.id),
 )
 
+const SET_FAMILIES: Record<string, string> = {
+  BA: 'Capped batters',
+  AL: 'Capped all-rounders',
+  WK: 'Capped wicketkeepers',
+  FA: 'Capped fast bowlers',
+  SP: 'Capped spinners',
+  UBA: 'Uncapped batters',
+  UAL: 'Uncapped all-rounders',
+  UWK: 'Uncapped wicketkeepers',
+  UFA: 'Uncapped fast bowlers',
+  USP: 'Uncapped spinners',
+}
+
+/**
+ * Human-readable label for a published auction set, e.g. "Set 1 · Capped
+ * batters" for BA1. Returns null for retained players and unknown codes.
+ */
+export function setLabel2027(setNo: number | null | undefined, setCode: string | null | undefined): string | null {
+  const match = /^(U?[A-Z]{2})/.exec((setCode ?? '').toUpperCase())
+  const family = match ? SET_FAMILIES[match[1]] : undefined
+  if (!family) return null
+  return setNo ? `Set ${setNo} · ${family}` : family
+}
+
 export function getPlayer2027(id: string | null | undefined): Auction2027Player | undefined {
   if (!id) return undefined
   return IPL2027_INDEX.get(id)

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarClock, Crown, Shield, Sparkles, X } from 'lucide-react'
 import { FRANCHISES, getPlayerPhotoFor } from '../data'
 import type { Franchise } from '../types'
-import { IPL2027_META, IPL2027_SHORTLIST } from '../data/ipl2027'
+import { IPL2027_META, IPL2027_SHORTLIST, setLabel2027 } from '../data/ipl2027'
 import { PortraitCanvas } from './PortraitCanvas'
 import { Kicker, PlayerThumb, StatTile } from './ui'
 import { cx } from '../lib/utils'
@@ -207,6 +207,8 @@ export function LotHero({ player, accent = '#35e6ff', tiles, right, compact }: L
   const hasStats = runs !== undefined || wickets !== undefined
   const is2027 = player.id.startsWith('i27-')
   const setCode = (player as AuctionPlayer & { setCode?: string }).setCode
+  const setNo = (player as AuctionPlayer & { setNo?: number }).setNo
+  const setLabel = is2027 ? setLabel2027(setNo, setCode) : null
   const base = (player as AuctionPlayer & { basePrice?: number }).basePrice
   return (
     <div className={cx('lot-hero', compact && 'is-compact')}>
@@ -233,7 +235,7 @@ export function LotHero({ player, accent = '#35e6ff', tiles, right, compact }: L
               <span className="chip" style={{ color: accent, borderColor: `${accent}55`, background: `${accent}12` }}>{player.role}</span>
               {player.isOverseas && <span className="chip">Overseas</span>}
               {player.squadNo > 0 && <span className="chip">Squad #{player.squadNo}</span>}
-              {is2027 && setCode && <span className="chip">Set {setCode}</span>}
+              {is2027 && setLabel && <span className="chip">{setLabel}</span>}
               {isMarqueePlayer(player.id) && <span className="chip chip-active"><Sparkles size={10} /> Marquee</span>}
             </div>
           </div>
@@ -308,6 +310,8 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
         const secondary = team?.colors.secondary ?? '#f5c451'
         const is2027 = player.id.startsWith('i27-')
         const setCode = (player as AuctionPlayer & { setCode?: string }).setCode
+        const setNo = (player as AuctionPlayer & { setNo?: number }).setNo
+        const setLabel = is2027 ? setLabel2027(setNo, setCode) : null
         return (
           <motion.div
             className="marquee-reveal"
@@ -393,7 +397,7 @@ export function MarqueeReveal({ player, onDone }: MarqueeRevealProps) {
                         </div>
                         <div>
                           <span className="mono">Auction set</span>
-                          <strong>{setCode || '—'}</strong>
+                          <strong>{setLabel ?? setCode ?? '—'}</strong>
                         </div>
                         <div>
                           <span className="mono">Status</span>

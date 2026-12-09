@@ -66,7 +66,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 
 - **Mega auction** — every squad starts at zero players and the complete IPL 2025 priced pool is available.
 - **Mini auction** — a transparent simulator rule retains each franchise's four highest-priced active 2025 players, deducts their salaries from its purse and removes them from the pool. This is an app rule, not an official retention list.
-- **Mini Auction 2026** — each franchise starts from its real, published IPL 2027 retained squad at the published retention salary, then bids on the published 282-player shortlist at the published reserve prices. No retention decision is invented by the app.
+- **Mini Auction 2026** — each franchise starts from its real, published IPL 2027 retained squad at the published retention salary, then bids on the published 282-player shortlist at the published reserve prices. Lots are offered in the published set-wise order (set 1 through set 39, list order inside each set) with no shuffle. No retention decision is invented by the app.
 - 2–10 teams, one IPL franchise each. Mega and Mini use a ₹120 Cr purse; Mini Auction 2026 uses the published ₹130 Cr purse.
 - 25-player squads, maximum 8 overseas players and a minimum-price reserve for a legal 11-player squad.
 - Lot base prices are capped at **₹2.00 Cr**. Every accepted bid restarts the full lot countdown, so the hammer falls only after a complete countdown passes without another bid.
@@ -95,7 +95,7 @@ Lot base prices are the published reserve price in Mini Auction 2026, and the pu
 
 ### Marquee spotlights
 
-Marquee lots use a generated motion-graphics spotlight and, where a freely licensed photo is bundled, the real photo with visible attribution — never copyrighted broadcast clips. The spotlight is presentation-only: the marquee list is curated for drama and does not claim to match the official auction order or rankings. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
+Marquee lots use a generated motion-graphics spotlight and, where a freely licensed photo is bundled, the real photo with visible attribution — never copyrighted broadcast clips. The spotlight is presentation-only; the ₹2 Cr reserve bracket that triggers it is published data, and Mini Auction 2026 lots themselves follow the published set-wise order. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
 
 ---
 
@@ -149,7 +149,7 @@ To refresh or extend the player photos, run `node scripts/fetch-player-photos.mj
 - Dataset validation — 253 verified player records across 10 franchises, no duplicate IDs, every franchise has enough active batters, bowlers, all-rounders and wicketkeepers to form a legal XI
 - Auction simulation — 2-team, 5-team and 10-team rooms keep every franchise within the ₹120 Cr (₹130 Cr for Mini Auction 2026) purse, 25-player squad and 8-overseas limits while building legal, role-balanced squads
 - Auction modes — engine checks confirm mega starts every squad at zero with the full 227-player priced pool, legacy mini retains four players per franchise, deducts salaries and excludes retained players; marquee lots get the longer reveal clock
-- Mini Auction 2026 — the generated dataset validates at **183 retained players** across 10 franchises and **282 shortlist players** (74 overseas), every published reserve-price bracket matches (25/7/2/16/26/6/4/196), and each retained id is unique. Engine checks confirm SRH starts at 18 players and ₹40.15 Cr, CSK at 19 players and ₹30.05 Cr, the auction pool contains exactly 282 players, and the first lot opens from the ₹2 Cr bracket
+- Mini Auction 2026 — the generated dataset validates at **183 retained players** across 10 franchises and **282 shortlist players** (74 overseas), every published reserve-price bracket matches (25/7/2/16/26/6/4/196), and each retained id is unique. Engine checks confirm SRH starts at 18 players and ₹40.15 Cr, CSK at 19 players and ₹30.05 Cr, the auction pool contains exactly 282 players, and the first lot is the published set 1 / list 1 player (₹2 Cr bracket)
 - Mini Auction 2026 browser smoke test — solo setup renders the published retained squad and source links, starts on a real shortlist lot, accepts a bid, and updates the squad and purse with no runtime errors
 - Base prices and clock — engine checks confirm every lot opens at no more than ₹2.00 Cr while AI valuations and mini retention keep the uncapped salary as market value; each accepted bid resets the full countdown, the lot survives past its original expiry when a new bid lands, and it closes only after a complete countdown without another bid
 - Multiplayer rooms — room engine checks for join/leave, host-only controls, bids, purse reserve, overseas limits and lot settlement
