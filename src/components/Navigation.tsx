@@ -1,9 +1,11 @@
-import { BarChart3, FlaskConical, Gavel, Image, LayoutGrid, ListChecks, MapPin, Play, Users } from 'lucide-react'
+import { BarChart3, FlaskConical, Gavel, Image, LayoutGrid, ListChecks, MapPin, Play, Users, Volume2, VolumeX } from 'lucide-react'
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { DATASET } from '../data'
 import { useArena } from '../state/ArenaContext'
 import type { Stage } from '../types'
 import { cx } from '../lib/utils'
+import { sfx, useSfxState } from '../lib/sfx'
 
 const PRIMARY: Array<{ id: Stage; label: string; icon: ReactNode }> = [
   { id: 'teams', label: 'Franchises', icon: <LayoutGrid size={14} /> },
@@ -19,6 +21,50 @@ const TOOLS: Array<{ id: Stage; label: string; icon: ReactNode; needsTeam: boole
   { id: 'poster', label: 'Poster', icon: <Image size={13} />, needsTeam: true },
   { id: 'lab', label: 'Advanced Lab', icon: <FlaskConical size={13} />, needsTeam: false },
 ]
+
+/** Global sound switch: persisted, unlocked on first gesture. */
+function SoundToggle() {
+  const { enabled, volume } = useSfxState()
+
+  useEffect(() => {
+    const unlock = () => sfx.unlock()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    window.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
+
+  return (
+    <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] py-1 pl-1 pr-1.5">
+      <button
+        onClick={sfx.toggle}
+        className={cx(
+          'grid h-7 w-7 place-items-center rounded-md transition',
+          enabled ? 'text-cyan-200 hover:bg-cyan-300/10' : 'text-slate-500 hover:bg-white/10 hover:text-white',
+        )}
+        aria-label={enabled ? 'Mute auction sound effects' : 'Enable auction sound effects'}
+        aria-pressed={enabled}
+        title={enabled ? 'Auction sound effects on' : 'Auction sound effects off'}
+      >
+        {enabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.05}
+        value={volume}
+        onChange={(event) => sfx.setVolume(Number(event.target.value))}
+        className={cx('hidden w-16 cursor-pointer accent-cyan-300 xl:block', !enabled && 'pointer-events-none opacity-30')}
+        aria-label="Sound effect volume"
+        disabled={!enabled}
+        title={`Volume ${Math.round(volume * 100)}%`}
+      />
+    </div>
+  )
+}
 
 export function TopBar() {
   const { stage, setStage, team, playerIds, validation, notify } = useArena()
@@ -78,6 +124,7 @@ export function TopBar() {
             </div>
           )}
           <div className="mono hidden rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[9px] uppercase tracking-[0.14em] text-slate-400 sm:block">{DATASET.season} · {DATASET.label}</div>
+          <SoundToggle />
         </div>
       </div>
 

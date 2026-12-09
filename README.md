@@ -48,7 +48,7 @@ GitHub Pages deployment is automated by `.github/workflows/deploy.yml` on every 
 | 9 | Share / persistence | `src/lib/share.ts`, `src/state/ArenaContext.tsx` |
 | 10 | Poster generator | `src/lib/poster.ts`, `src/pages/PosterGenerator.tsx` |
 | 11 | Advanced lab | `src/pages/AdvancedLab.tsx` (Dream XI vs Dream XI, saved teams, data management) |
-| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/components/AuctionShowcase.tsx` (mode picker, retention preview, sources, lot hero, marquee reveal), `src/lib/auctionRoom.ts` (room engine, modes, retention and MQTT topics), `src/data/ipl2027.{json,ts}`, `scripts/build-ipl2027.mjs` (IPL 2027 dataset build), `src/data/playerPhotos.json`, `src/data/playerPhotosByName.json`, `public/player-photos/`, `scripts/fetch-player-photos.mjs` and `scripts/fetch-player-photos-2027.mjs` (licensed photo manifests) |
+| 12 | Auction arena | `src/pages/AuctionArena.tsx`, `src/components/AuctionRoom.tsx` (solo vs AI), `src/components/MultiplayerAuction.tsx` (friends), `src/components/AuctionShowcase.tsx` (mode picker, retention preview, sources, lot hero, marquee reveal), `src/lib/auctionRoom.ts` (room engine, modes, retention and MQTT topics), `src/lib/sfx.ts` (synthesised auction sound effects), `src/data/ipl2027.{json,ts}`, `scripts/build-ipl2027.mjs` (IPL 2027 dataset build), `src/data/playerPhotos.json`, `src/data/playerPhotosByName.json`, `public/player-photos/`, `scripts/fetch-player-photos.mjs` and `scripts/fetch-player-photos-2027.mjs` (licensed photo manifests) |
 
 `src/App.tsx` is the stage router and error boundary. `src/components/ui.tsx` holds reusable panels, modals, badges, meters, toasts and empty/error states.
 
@@ -96,6 +96,10 @@ Lot base prices are the published reserve price in Mini Auction 2026, and the pu
 ### Marquee spotlights
 
 Marquee lots use a generated motion-graphics spotlight and, where a freely licensed photo is bundled, the real photo with visible attribution — never copyrighted broadcast clips. The spotlight is presentation-only; the ₹2 Cr reserve bracket that triggers it is published data, and Mini Auction 2026 lots themselves follow the published set-wise order. Users can skip the reel by clicking, tapping, pressing `Esc`/`Enter`/`Space`, or by enabling `prefers-reduced-motion`. Unavailable season totals stay blank instead of being estimated.
+
+### Auction sound design
+
+`src/lib/sfx.ts` synthesises every auction sound live with the Web Audio API, so there are no audio files to license or download. The cues cover lot open, paddle clack on each accepted bid, an "outbid" sting when a rival takes your lead, the auctioneer's going-once/going-twice bells, a gavel and crowd swell for a sold lot, a muted sting for unsold, a cinematic riser for the marquee spotlight, a fanfare when you win a lot, and a soft crowd bed while lots are running. The header speaker button mutes or unmutes everything and exposes a volume slider; the setting is stored in `localStorage`. Browsers require a user gesture before audio can start, so the context unlocks on the first click or keypress (or when starting/joining an auction) without a permission prompt.
 
 ---
 
@@ -157,5 +161,6 @@ To refresh or extend the player photos, run `node scripts/fetch-player-photos.mj
 - Browser smoke tests — two separate Chrome clients created and joined a room, started a mega auction, bid, sold a lot and rendered the result; solo mini and mega auctions rendered the new lot hero, and the marquee spotlight was captured in both solo and multiplayer with no runtime exceptions
 - Player photos - 92 locally bundled Wikimedia Commons images for the IPL 2025 dataset plus 86 name-keyed portraits for the IPL 2027 retained/shortlist players load across squad cards, player profiles, XI, tactics, results, auction lots and the marquee spotlight with author, license and source attribution; 2027 ids resolve through the name-keyed manifest, and players without a free photo fall back to labelled generated artwork
 - Solo auction clock and increments - browser checks confirmed the countdown is visible on every lot, a rival opens the lot, each accepted bid raises the price by one increment step and resets the clock to the full lot duration, the marquee spotlight pauses the clock and restarts it in full on dismissal, and the lot closed to the leader only after a complete countdown
+- Auction sound - browser checks confirm the header speaker toggle appears, persists its mute/volume choice in `localStorage`, and that starting a lot, accepting a bid and the countdown cues trigger Web Audio oscillators/buffer sources without runtime errors
 - Live deployment (2026-12-05) - production bundle on `arena11.udaysaireddy.dev` served all 13 sampled Mumbai Indians squad photos and the profile photo with attribution in headless Chrome on desktop and mobile widths, with no runtime errors
 - Tailwind v4 important-modifier syntax verified in the generated CSS

@@ -43,6 +43,7 @@ import {
   teamScore,
 } from '../lib/auctionRoom'
 import type { AuctionMode, AuctionPlayer, RoomCommand, RoomState, RoomTeam } from '../lib/auctionRoom'
+import { sfx } from '../lib/sfx'
 
 const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt'
 const ROOM_CODE_PATTERN = /^[A-Z2-9]{6}$/
@@ -96,6 +97,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const lastMarqueeKey = useRef('')
   const marqueeRef = useRef<AuctionPlayer | null>(null)
   const marqueePauseRef = useRef<number | null>(null)
+  const cueRef = useRef('')
 
   useEffect(() => {
     codeRef.current = roomCode
@@ -113,7 +115,52 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     if (!event.to || event.to === meRef.current?.id) notify(event.message, event.tone)
   }
 
+  /**
+   * Sonify authoritative room transitions once, for the host and every guest.
+   * Because both paths (local commit and received state) run through here, the
+   * audio stays in step with the relay without playing duplicate cues.
+   */
+  function playTransition(previous: RoomState | null, next: RoomState) {
+    if (!previous) return
+
+    if (next.teams.length > previous.teams.length) sfx.play('join')
+
+    if (previous.phase === 'live' && next.phase === 'result') {
+      if (next.lastResult?.teamId) {
+        sfx.play('sold')
+        if (next.lastResult.teamId === meRef.current?.id) sfx.play('won', { delay: 0.5 })
+      } else {
+        sfx.play('unsold')
+      }
+    }
+
+    if (next.phase === 'live' && next.lot) {
+      const sameLot = Boolean(
+        previous.lot
+        && previous.lot.playerId === next.lot.playerId
+        && previous.lot.openedAt === next.lot.openedAt,
+      )
+      if (!sameLot) {
+        const player = getAuctionPlayer(next.lot.playerId)
+        const marqueeLot = Boolean(player && isMarqueePlayer(player.id))
+        if (previous.phase === 'lobby') {
+          if (!marqueeLot) sfx.play('start')
+        } else if (!marqueeLot) {
+          sfx.play('lotOpen', { delay: 0.4 })
+        }
+      } else if (next.lot.leader !== previous.lot?.leader) {
+        const meId = meRef.current?.id
+        if (next.lot.leader === meId) sfx.play('bid')
+        else if (previous.lot?.leader === meId) sfx.play('outbid')
+        else sfx.play('bid')
+      }
+    }
+
+    if (next.phase === 'finished' && previous.phase !== 'finished') sfx.play('end')
+  }
+
   function commit(next: RoomState) {
+    playTransition(roomRef.current, next)
     roomRef.current = next
     setRoom(next)
     publishState(next)
@@ -127,6 +174,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   function dismissMarquee() {
     setMarquee(null)
     marqueeRef.current = null
+    sfx.play('lotOpen')
     const startedAt = marqueePauseRef.current
     marqueePauseRef.current = null
     if (startedAt === null || !hostRef.current) return
@@ -168,6 +216,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     if (previous && (data.seq < previous.seq || (data.seq === previous.seq && data.sentAt <= previous.sentAt))) return
     const receivedAt = Date.now()
     offsetRef.current = (typeof data.sentAt === 'number' ? data.sentAt : receivedAt) - receivedAt
+    playTransition(previous, data)
     roomRef.current = data
     setRoom(data)
     setLastStateAt(receivedAt)
@@ -220,6 +269,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     marqueeRef.current = null
     marqueePauseRef.current = null
     lastMarqueeKey.current = ''
+    cueRef.current = ''
   }
 
   function createRoom() {
@@ -228,6 +278,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
       notify('Enter the name friends should see.', 'error')
       return
     }
+    sfx.unlock()
     const code = makeRoomCode()
     const hostId = makeClientId()
     const state = createRoomState(code, hostId, cleanName, franchise, mode)
@@ -250,6 +301,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
       notify('Room codes are six characters, for example K7M2QA.', 'error')
       return
     }
+    sfx.unlock()
     const cleanName = name.trim().slice(0, MAX_ROOM_NAME)
     if (!cleanName) {
       notify('Enter the name friends should see.', 'error')
@@ -274,6 +326,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     const current = roomRef.current
     const guest = meRef.current
     if (!current || !guest) return
+    sfx.unlock()
     if (current.phase !== 'lobby') {
       notify('That auction has already started.', 'error')
       return
@@ -408,6 +461,16 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomCode])
 
+  // Quiet crowd bed while lots are running; fades out in the lobby/results.
+  useEffect(() => {
+    if (room && (room.phase === 'live' || room.phase === 'result')) {
+      sfx.startAmbience()
+      return () => sfx.stopAmbience()
+    }
+    sfx.stopAmbience()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.phase])
+
   // Host closes the lot when the hammer falls.
   useEffect(() => {
     if (!roomCode) return
@@ -460,6 +523,7 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
     marqueeRef.current = player
     marqueePauseRef.current = hostRef.current ? Date.now() : null
     setMarquee(player)
+    sfx.play('marquee')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room?.lot?.openedAt, room?.lot?.playerId, room?.phase])
 
@@ -481,6 +545,19 @@ export function MultiplayerAuction({ initialRoomCode = '' }: MultiplayerAuctionP
   const hostOnline = hostRef.current || (lastStateAt > 0 && now - lastStateAt < 6500)
   const bidIssue = room && myTeam ? bidProblem(room, myTeam.id, currentBid, now) : 'Bidding is closed.'
   const iAmLeader = Boolean(room?.lot?.leader && room.lot.leader === me?.id)
+
+  // Auctioneer cues during the final seconds, once per lot per second.
+  useEffect(() => {
+    const lot = room?.lot
+    if (!room || room.phase !== 'live' || !lot || marquee || !lot.leader) return
+    if (remainingSeconds !== 4 && remainingSeconds !== 2 && remainingSeconds !== 1) return
+    const key = `${lot.playerId}:${lot.endsAt}:${remainingSeconds}`
+    if (cueRef.current === key) return
+    cueRef.current = key
+    if (remainingSeconds === 4) sfx.play('goingOnce')
+    else if (remainingSeconds === 2) sfx.play('goingTwice')
+    else sfx.play('tick')
+  }, [room, marquee, remainingSeconds])
 
   if (!roomCode) {
     return (

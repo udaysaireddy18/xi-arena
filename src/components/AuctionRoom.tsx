@@ -8,6 +8,7 @@ import { EmptyState, Kicker, Meter, PlayerThumb, StatTile } from './ui'
 import { AuctionModePicker, LotHero, MarqueeReveal, MiniAuction2026Sources, RetentionPreview } from './AuctionShowcase'
 import { AUCTION_MODE_LABEL, basePriceOf, getAuctionPlayer, isMarqueePlayer, lotDurationOf, makeAuctionPool, marketPriceOf, purseFor, retentionFor, round2 } from '../lib/auctionRoom'
 import type { AuctionMode } from '../lib/auctionRoom'
+import { sfx } from '../lib/sfx'
 
 type AuctionPlayer = Player & { teamCode: string }
 
@@ -190,6 +191,7 @@ export function AuctionRoom() {
   const lotRef = useRef<Lot | null>(null)
   const aiTimer = useRef<number | null>(null)
   const closingRef = useRef(false)
+  const cueRef = useRef('')
 
   useEffect(() => {
     lotRef.current = lot
@@ -199,6 +201,15 @@ export function AuctionRoom() {
     if (!started || finished) return
     const timer = window.setInterval(() => setNow(Date.now()), 250)
     return () => window.clearInterval(timer)
+  }, [started, finished])
+
+  // A quiet crowd bed while the room is live; fades out on results/exit.
+  useEffect(() => {
+    if (started && !finished) {
+      sfx.startAmbience()
+      return () => sfx.stopAmbience()
+    }
+    sfx.stopAmbience()
   }, [started, finished])
 
   useEffect(() => () => {
@@ -246,6 +257,8 @@ export function AuctionRoom() {
       setLot(accepted)
       lotRef.current = accepted
       setNow(Date.now())
+      const userCode = snapshotTeams.find((team) => team.isUser)?.code
+      sfx.play(live.leader === userCode ? 'outbid' : 'bid')
     }, delay)
   }
 
@@ -276,6 +289,7 @@ export function AuctionRoom() {
       setLot(accepted)
       lotRef.current = accepted
       setNow(Date.now())
+      sfx.play('bid')
     }, delay)
   }
 
@@ -299,6 +313,7 @@ export function AuctionRoom() {
     setLot(fresh)
     lotRef.current = fresh
     setNow(Date.now())
+    sfx.play('lotOpen')
     if (live.leader === null) scheduleAiOpening(fresh, teams)
   }
 
@@ -356,6 +371,10 @@ export function AuctionRoom() {
     setLog([])
     setFinished(false)
     setStarted(true)
+    cueRef.current = ''
+    sfx.unlock()
+    if (firstIsMarquee) sfx.play('marquee')
+    else sfx.play('start')
     if (firstLot && !firstIsMarquee) scheduleAiOpening(firstLot, selectedTeams)
   }
 
@@ -390,6 +409,9 @@ export function AuctionRoom() {
     lotRef.current = nextLot
     setNow(Date.now())
     setMarquee(nextIsMarquee ? nextPlayer : null)
+    cueRef.current = ''
+    if (nextIsMarquee) sfx.play('marquee', { delay: 0.3 })
+    else sfx.play('lotOpen', { delay: 0.4 })
     if (!nextIsMarquee) scheduleAiOpening(nextLot, nextTeams)
   }
 
@@ -419,6 +441,12 @@ export function AuctionRoom() {
     }
 
     setLog((previous) => [entry, ...previous])
+    if (teamCode) {
+      sfx.play('sold')
+      if (buyer?.isUser) sfx.play('won', { delay: 0.5 })
+    } else {
+      sfx.play('unsold')
+    }
     advanceAuction(nextTeams)
   }
 
@@ -450,6 +478,7 @@ export function AuctionRoom() {
     setLot(accepted)
     lotRef.current = accepted
     setNow(Date.now())
+    sfx.play('bid')
     notify(`Bid ${money(amount)} on ${lot.player.name}.`, 'info')
     scheduleAiResponse(accepted, teams)
   }
@@ -494,6 +523,7 @@ export function AuctionRoom() {
     lotRef.current = null
     setFinished(true)
     setMarquee(null)
+    sfx.play('end')
     notify('The remaining lots were simulated to completion.', 'success')
   }
 
@@ -505,6 +535,21 @@ export function AuctionRoom() {
     closeCurrentLot()
     // closeCurrentLot only reads refs; re-running on every tick is harmless.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, started, finished, lot, marquee])
+
+  // Auctioneer cues during the final seconds, but only once per lot per second.
+  useEffect(() => {
+    if (!started || finished || !lot || marquee || !lot.leader) return
+    const duration = lotDurationOf(lot.player.id)
+    const remaining = Math.max(0, Math.min(duration, lot.endsAt - now))
+    const seconds = Math.ceil(remaining / 1000)
+    if (seconds !== 4 && seconds !== 2 && seconds !== 1) return
+    const key = `${lot.player.id}:${lot.endsAt}:${seconds}`
+    if (cueRef.current === key) return
+    cueRef.current = key
+    if (seconds === 4) sfx.play('goingOnce')
+    else if (seconds === 2) sfx.play('goingTwice')
+    else sfx.play('tick')
   }, [now, started, finished, lot, marquee])
 
   if (!started) {
@@ -627,7 +672,7 @@ export function AuctionRoom() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-sm" onClick={simulateRest}><Sparkles size={13} /> Simulate rest</button>
-          <button className="btn btn-sm" onClick={() => { clearAiTimer(); setMarquee(null); setFinished(true) }}><Check size={13} /> End auction</button>
+          <button className="btn btn-sm" onClick={() => { clearAiTimer(); setMarquee(null); sfx.play('end'); setFinished(true) }}><Check size={13} /> End auction</button>
         </div>
       </div>
 
